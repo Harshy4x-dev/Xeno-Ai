@@ -148,7 +148,7 @@ export default function Home() {
         <p className="eyebrow">THE NEXT WAY TO WORK</p>
         <h2>Your business.<br/><span>One intelligence.</span></h2>
         <p>XENO AI is taking shape. Be part of what comes next.</p>
-        <a className="button button-primary" href="mailto:hello@xeno.ai?subject=XENO%20AI%20Early%20Access">Request early access <ArrowUpRight size={17}/></a>
+        <a className="button button-primary" href="#platform">Explore the platform <ArrowUpRight size={17}/></a>
         <div className="closing-mark"><FracturedMark/></div>
       </section>
 
