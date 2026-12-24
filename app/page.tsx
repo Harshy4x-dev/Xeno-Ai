@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { startNexus } from "./nexus-engine";
 
@@ -135,7 +137,7 @@ export default function Home() {
       <canvas ref={globeRef} className="x3d-globe" role="img" aria-label="Spinning network globe with four XENO modules" />
       <header>
         <span>XENO<b>AI</b></span>
-        <button onClick={() => go(scenes.length - 1)}>Get early access</button>
+        <div className="x3d-header-actions"><Link href="/access">Sign in</Link><button onClick={() => go(scenes.length - 1)}>Get early access</button></div>
       </header>
 
       {scenes.map((scene, i) => (
