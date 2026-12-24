@@ -56,3 +56,34 @@ html.x3d-snap { scroll-snap-type: y mandatory; scroll-behavior: smooth; scroll-p
 .x3d-globe { transition: height .6s; }
 .x3d.mod .x3d-globe { height: 30vh; }
 @media (max-height: 700px) { .x3d.mod .x3d-globe { height: 22vh; } }
+
+
+/* XENO secure access */
+.xeno-access{min-height:100svh;padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:space-between;background:radial-gradient(ellipse at 50% 42%,rgba(0,217,255,.09),transparent 42%),#05070b;color:#f4f7fa;font-family:'Space Grotesk',Arial,sans-serif}
+.access-top,.access-footer{width:100%;max-width:1100px;display:flex;justify-content:space-between;align-items:center}
+.access-wordmark{color:#f4f7fa;text-decoration:none;font-size:20px;font-weight:700;letter-spacing:-.05em}.access-wordmark span{color:#00d9ff;font-size:11px;margin-left:4px}
+.access-status,.access-footer{font:9px 'DM Mono',monospace;letter-spacing:.13em;color:#71808f}
+.access-card{width:100%;max-width:440px;margin:48px auto;padding:34px 28px;border:1px solid rgba(166,240,255,.16);border-radius:18px;background:linear-gradient(145deg,rgba(19,30,42,.88),rgba(7,12,19,.94));box-shadow:0 24px 90px rgba(0,0,0,.35);text-align:center}
+.access-mark{width:42px;height:42px;margin:0 auto 22px;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(45deg)}
+.access-mark i{border:1px solid #00d9ff;background:rgba(0,217,255,.08);clip-path:polygon(0 0,100% 0,70% 100%,0 70%)}
+.access-mark b{position:absolute;width:7px;height:7px;border-radius:50%;background:#a6f0ff;box-shadow:0 0 16px #00d9ff;left:17px;top:17px}
+.access-kicker{font:9px 'DM Mono',monospace;letter-spacing:.18em;color:#00d9ff;margin:0 0 12px}
+.access-card h1{font-size:clamp(28px,7vw,38px);line-height:1.08;letter-spacing:-.045em;margin:0}
+.access-subtitle{font-size:13px;line-height:1.6;color:#9eacb9;margin:12px 0 25px}
+.access-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#080e16;border:1px solid rgba(255,255,255,.08);border-radius:9px;margin-bottom:20px}
+.access-switch button{background:transparent;border:0;color:#82909d;padding:11px 5px;border-radius:6px;font:12px 'Space Grotesk',sans-serif}
+.access-switch button.selected{background:rgba(0,217,255,.12);color:#eafaff}
+.access-form{display:grid;gap:14px;text-align:left}.access-form label{display:grid;gap:7px;color:#b8c5d0;font-size:11px}
+.access-form input{width:100%;height:48px;padding:0 13px;border:1px solid rgba(255,255,255,.13);border-radius:8px;background:#080e16;color:#f4f7fa;font:14px 'Space Grotesk',sans-serif;outline:none}
+.access-form input:focus{border-color:#00d9ff;box-shadow:0 0 0 3px rgba(0,217,255,.08)}
+.access-submit{width:100%;min-height:49px;margin-top:5px;border:0;border-radius:8px;background:#e9f9fd;color:#031017;font:600 13px 'Space Grotesk',sans-serif;cursor:pointer}
+.access-submit:disabled{opacity:.55;cursor:wait}
+.access-text-button{justify-self:end;border:0;background:transparent;color:#75dff5;font:11px 'Space Grotesk',sans-serif;cursor:pointer;padding:2px 0}
+.back-login{margin-top:16px}
+.access-message{min-height:20px;margin:17px 0 0;color:#8ceaff;font-size:12px;line-height:1.5}
+.access-legal{margin:15px 0 0;color:#667482;font-size:10px;line-height:1.5}
+.access-session{display:grid;gap:12px}.access-user{padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:8px;color:#dffaff;overflow-wrap:anywhere}.access-session p{color:#91a1af;font-size:12px;margin:0}.access-secondary{border:1px solid rgba(0,217,255,.3);background:transparent;color:#9beeff;border-radius:8px;padding:12px;font-size:12px}
+.access-footer{padding-top:12px}
+.x3d .x3d-header-actions{display:flex;align-items:center;gap:10px}
+.x3d .x3d-header-actions a{color:#9beeff;text-decoration:none;font-size:12px;padding:10px 12px;border:1px solid rgba(0,217,255,.25);border-radius:8px}
+@media(max-width:420px){.access-card{padding:28px 20px}.access-status{font-size:8px}}
