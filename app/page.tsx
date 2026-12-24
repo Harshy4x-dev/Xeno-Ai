@@ -2,7 +2,6 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { startNexus } from "./nexus-engine";
-import "./xeno-3d.css";
 
 // Words wrapped in *asterisks* are highlighted.
 const scenes = [
