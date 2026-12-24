@@ -1,162 +1,162 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUpRight, Activity, BrainCircuit, Command, Layers3, Menu, Network, ShieldCheck, Sparkles, Workflow, X } from "lucide-react";
-import gsap from "gsap";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { startNexus } from "./nexus-engine";
+import "./xeno-3d.css";
 
-const modules = [
-  { number: "01", title: "XENO Core", text: "A central intelligence that understands your business, remembers context and helps you make better decisions.", icon: BrainCircuit },
-  { number: "02", title: "XENO CRM", text: "Bring customers, conversations, relationships and opportunities into one connected view.", icon: Network },
-  { number: "03", title: "XENO Flow", text: "Connect repetitive work into intelligent workflows that move your business forward.", icon: Workflow },
-  { number: "04", title: "XENO Insights", text: "Turn activity and business data into clear signals, patterns and next steps.", icon: Activity }
+// Words wrapped in *asterisks* are highlighted.
+const scenes = [
+  { tab: "Start", kicker: "THE INTELLIGENCE LAYER FOR BUSINESS", title: "BUSINESS, IN A NEW *DIMENSION.*", body: "Your business has a thousand moving parts. XENO brings them together with one intelligence." },
+  { tab: "Idea", kicker: "A DIFFERENT WAY TO OPERATE", title: "Not another tool. A *smarter* way to run business.", body: "XENO is being built to connect customers, decisions, projects, money and workflows." },
+  { tab: "Core", kicker: "01 / MODULE", title: "XENO *Core*", body: "A central intelligence that understands your business, remembers context and helps you make better decisions.", node: 0 },
+  { tab: "CRM", kicker: "02 / MODULE", title: "XENO *CRM*", body: "Bring customers, conversations, relationships and opportunities into one connected view.", node: 1 },
+  { tab: "Flow", kicker: "03 / MODULE", title: "XENO *Flow*", body: "Connect repetitive work into intelligent workflows that move your business forward.", node: 2 },
+  { tab: "Insights", kicker: "04 / MODULE", title: "XENO *Insights*", body: "Turn activity and business data into clear signals, patterns and next steps.", node: 3 },
+  { tab: "Why", kicker: "THE XENO PRINCIPLE", title: "Clarity from *complexity.*", body: "Less switching. Less scattered context. More room to think, decide and move." },
+  { tab: "Join", kicker: "THE NEXT WAY TO WORK", title: "Your business. *One intelligence.*", body: "XENO AI is taking shape. Be part of what comes next." }
 ];
 
-function FracturedMark({ small = false }: { small?: boolean }) {
+// Sample product panels for the four modules. Static markup with made-up data.
+const demos = [
+  "<div class=\"demo\"><p class=\"tag\"><span>Ask XENO</span><span>Concept · sample data</span></p><div class=\"ask\" style=\"--d:0\">What needs my attention today?</div><div class=\"line\" style=\"--d:1\"><span>Invoice for Client A</span><b>Overdue</b></div><div class=\"line\" style=\"--d:2\"><span>Proposal for Client B</span><b>Due today</b></div></div>",
+  "<div class=\"demo\"><p class=\"tag\"><span>Customer</span><span>Concept · sample data</span></p><div class=\"line\" style=\"--d:0\"><span>Client A</span><b>Active</b></div><div class=\"line\" style=\"--d:1\"><span>Last message</span><em>Asked for a new quote</em></div><div class=\"line\" style=\"--d:2\"><span>Next step</span><em>Send quote Friday</em></div></div>",
+  "<div class=\"demo\"><p class=\"tag\"><span>Workflow</span><span>Concept · sample data</span></p><div class=\"step\" style=\"--d:0\">New enquiry received</div><div class=\"step\" style=\"--d:1\">Contact added to CRM</div><div class=\"step\" style=\"--d:2\">Follow-up scheduled</div></div>",
+  "<div class=\"demo\"><p class=\"tag\"><span>Weekly enquiries</span><span>Concept · sample data</span></p><div class=\"bars\"><i style=\"--h:30%;--d:0\"></i><i style=\"--h:42%;--d:1\"></i><i style=\"--h:38%;--d:2\"></i><i style=\"--h:55%;--d:3\"></i><i style=\"--h:64%;--d:4\"></i><i style=\"--h:82%;--d:5\"></i></div><div class=\"ask\" style=\"--d:3\">Enquiries are trending up over six weeks.</div></div>"
+];
+
+// Set in .env.local: any URL that accepts a JSON POST of { email }.
+const WAITLIST_ENDPOINT = process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT;
+
+function Title({ text }: { text: string }) {
+  let highlight = false;
   return (
-    <svg className={small ? "fractured-mark fractured-mark-small" : "fractured-mark"} viewBox="0 0 100 100" fill="none" aria-hidden="true">
-      <path d="M12 13H34L50 34L67 13H89L63 50L89 87H66L50 66L34 87H11L37 50L12 13Z" fill="url(#metal)" />
-      <path d="M43 42L55 49L48 60L37 52L43 42Z" fill="#00D9FF" />
-      <path d="M42 39L55 47" stroke="#A6F0FF" strokeWidth="2" strokeLinecap="round" />
-      <defs>
-        <linearGradient id="metal" x1="12" y1="13" x2="88" y2="88" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F4F7FA" /><stop offset=".48" stopColor="#788897" /><stop offset="1" stopColor="#DCE5ED" />
-        </linearGradient>
-      </defs>
-    </svg>
+    <>
+      {text.split(" ").map((word, i) => {
+        if (word.startsWith("*")) highlight = true;
+        const className = highlight ? "w hi" : "w";
+        if (word.endsWith("*")) highlight = false;
+        return <span key={i}><span className={className} style={{ animationDelay: `${i * 45}ms` }}>{word.replace(/\*/g, "")}</span>{" "}</span>;
+      })}
+    </>
+  );
+}
+
+function WaitlistForm() {
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const email = new FormData(e.currentTarget).get("email");
+    if (!WAITLIST_ENDPOINT) return setMessage("Signups aren't open yet. Please check back soon.");
+    setSending(true);
+    try {
+      const res = await fetch(WAITLIST_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ email })
+      });
+      setMessage(res.ok ? "You're on the list." : "That didn't go through. Please try again.");
+    } catch {
+      setMessage("That didn't go through. Please try again.");
+    }
+    setSending(false);
+  };
+
+  return (
+    <>
+      <form onSubmit={submit}>
+        <input type="email" name="email" required autoComplete="email" placeholder="you@company.com" aria-label="Work email" />
+        <button className="cta" disabled={sending}>{sending ? "Sending…" : "Get early access"}</button>
+      </form>
+      <p role="status">{message}</p>
+    </>
   );
 }
 
 export default function Home() {
-  const heroRef = useRef<HTMLElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef<HTMLElement>(null);
+  const globeRef = useRef<HTMLCanvasElement>(null);
+  const starsRef = useRef<HTMLCanvasElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
+  const engine = useRef<{ select: (i: number) => void; stop: () => void } | null>(null);
+  const [active, setActive] = useState(0);
+  const [ready, setReady] = useState(false);
+
+  const go = (i: number) => rootRef.current?.querySelectorAll("section")[i]?.scrollIntoView();
 
   useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.from(".hero-kicker, .hero-title, .hero-copy, .hero-actions", {
-        y: 28, opacity: 0, duration: 1, stagger: 0.13, ease: "power3.out", delay: 0.2
-      });
-      gsap.from(".core-orb", {
-        scale: 0.72, opacity: 0, rotate: -18, duration: 1.5, ease: "power3.out", delay: 0.35
-      });
-      gsap.to(".orbit-ring", {
-        rotate: 360, duration: 34, repeat: -1, ease: "none"
-      });
-      gsap.to(".core-fragment", {
-        y: -9, duration: 3.2, yoyo: true, repeat: -1, ease: "sine.inOut", stagger: 0.18
-      });
-    }, heroRef);
-    return () => ctx.revert();
+    document.documentElement.classList.add("x3d-snap");
+    engine.current = startNexus(globeRef.current!);
+    setReady(true);
+
+    const sections = Array.from(rootRef.current!.querySelectorAll("section"));
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(sections.indexOf(e.target as HTMLElement))),
+      { threshold: 0.6 }
+    );
+    sections.forEach((s) => observer.observe(s));
+
+    // Quiet star field that drifts towards the viewer.
+    const canvas = starsRef.current!, ctx = canvas.getContext("2d")!;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stars = Array.from({ length: 90 }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()]);
+    let frame = 0;
+    const draw = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      ctx.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        if (!still) s[2] -= 0.0005;
+        if (s[2] <= 0.05) s[2] = 1;
+        ctx.fillStyle = `rgba(166,240,255,${(1 - s[2]) * 0.4})`;
+        ctx.fillRect(w / 2 + (s[0] / s[2]) * w * 0.3, h / 2 + (s[1] / s[2]) * h * 0.3, 2 - s[2], 2 - s[2]);
+      }
+      if (!still) frame = requestAnimationFrame(draw);
+    };
+    draw();
+
+    return () => {
+      document.documentElement.classList.remove("x3d-snap");
+      engine.current?.stop();
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
-  const closeMenu = () => setMenuOpen(false);
+  useEffect(() => {
+    engine.current?.select(scenes[active].node ?? -1);
+    const nav = tabsRef.current!, tab = nav.children[active] as HTMLElement;
+    nav.scrollTo({ left: tab.offsetLeft - nav.clientWidth / 2 + tab.offsetWidth / 2 });
+  }, [active]);
 
   return (
-    <main>
-      <div className="ambient ambient-one" />
-      <div className="ambient ambient-two" />
-      <header className="site-header">
-        <a className="brand" href="#" aria-label="XENO AI home">
-          <FracturedMark small />
-          <span>XENO<span className="brand-ai">AI</span></span>
-        </a>
-        <nav className={menuOpen ? "nav nav-open" : "nav"}>
-          <a href="#platform" onClick={closeMenu}>Platform</a>
-          <a href="#intelligence" onClick={closeMenu}>Intelligence</a>
-          <a href="#principles" onClick={closeMenu}>Why XENO</a>
-          <a className="nav-mobile-cta" href="#waitlist" onClick={closeMenu}>Get early access <ArrowUpRight size={15}/></a>
-        </nav>
-        <a className="header-cta" href="#waitlist">Get early access <ArrowUpRight size={15}/></a>
-        <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"}>
-          {menuOpen ? <X /> : <Menu />}
-        </button>
+    <main ref={rootRef} className={`x3d${ready ? " ready" : ""}${scenes[active].node !== undefined ? " mod" : ""}`}>
+      <canvas ref={starsRef} className="x3d-stars" aria-hidden="true" />
+      <canvas ref={globeRef} className="x3d-globe" role="img" aria-label="Spinning network globe with four XENO modules" />
+      <header>
+        <span>XENO<b>AI</b></span>
+        <button onClick={() => go(scenes.length - 1)}>Get early access</button>
       </header>
 
-      <section className="hero" ref={heroRef}>
-        <div className="hero-grid" />
-        <div className="hero-content">
-          <div className="hero-kicker"><span className="status-dot" /> THE INTELLIGENCE LAYER FOR BUSINESS</div>
-          <h1 className="hero-title">BUSINESS,<br /><span>IN A NEW</span><br /><em>DIMENSION.</em></h1>
-          <p className="hero-copy">Your business has a thousand moving parts.<br className="desktop-break" /> XENO brings them together with one intelligence.</p>
-          <div className="hero-actions">
-            <a className="button button-primary" href="#platform">Explore the platform <ArrowRight size={17}/></a>
-            <a className="text-link" href="#intelligence">Discover XENO <ArrowDown size={15}/></a>
+      {scenes.map((scene, i) => (
+        <section key={scene.tab} className={i === active ? "on" : ""}>
+          <div className="panel">
+            {scene.node !== undefined && <div dangerouslySetInnerHTML={{ __html: demos[scene.node] }} />}
+            <p className="kicker">{scene.kicker}</p>
+            {i === 0 ? <h1><Title text={scene.title} /></h1> : <h2><Title text={scene.title} /></h2>}
+            <p className="body">{scene.body}</p>
+            {i === 0 && <button className="cta" onClick={() => go(1)}>Explore the platform</button>}
+            {i === scenes.length - 1 && <WaitlistForm />}
           </div>
-          <div className="hero-footnote"><span>01 / 04</span><span>INTELLIGENCE, IN MOTION.</span></div>
-        </div>
-        <div className="hero-visual" aria-label="XENO fractured core visual">
-          <div className="visual-label visual-label-top"><span>FIG. 001</span><span>THE FRACTURED CORE</span></div>
-          <div className="core-stage">
-            <div className="orbit-ring orbit-ring-one" />
-            <div className="orbit-ring orbit-ring-two" />
-            <div className="core-halo" />
-            <div className="core-orb">
-              <div className="core-glass" />
-              <div className="core-fragment fragment-a" />
-              <div className="core-fragment fragment-b" />
-              <div className="core-fragment fragment-c" />
-              <div className="core-fragment fragment-d" />
-              <div className="core-light" />
-            </div>
-            <div className="core-coordinate">X / 00<br/>NEXUS SYSTEM</div>
-          </div>
-          <div className="visual-label visual-label-bottom"><span>CONNECTED INTELLIGENCE</span><span className="cyan-text">● ONLINE CONCEPT</span></div>
-        </div>
-        <a href="#platform" className="scroll-cue"><span>SCROLL TO EXPLORE</span><ArrowDown size={14}/></a>
-      </section>
+        </section>
+      ))}
 
-      <section className="manifesto" id="intelligence">
-        <div className="section-index">[ 001 — THE IDEA ]</div>
-        <div className="manifesto-content">
-          <p className="eyebrow">A DIFFERENT WAY TO OPERATE</p>
-          <h2>Not another tool.<br/><span>A more intelligent</span><br/>way to run business.</h2>
-          <p className="manifesto-copy">XENO is being built to connect the work behind your business — customers, decisions, projects, money and workflows — through one intelligent system.</p>
-        </div>
-        <div className="manifesto-aside"><FracturedMark/><span>ONE INTELLIGENCE.<br/>EVERY OPERATION.</span></div>
-      </section>
-
-      <section className="platform-section" id="platform">
-        <div className="section-heading">
-          <div><p className="eyebrow">[ 002 — THE PLATFORM ]</p><h2>Everything connected.<br/><span>Nothing isolated.</span></h2></div>
-          <p className="section-intro">A connected operating system for the details, decisions and direction of modern business.</p>
-        </div>
-        <div className="module-grid">
-          {modules.map((module) => {
-            const Icon = module.icon;
-            return <article className="module-card" key={module.number}>
-              <div className="module-top"><span>{module.number} / MODULE</span><Icon size={21} strokeWidth={1.4}/></div>
-              <div className="module-icon"><Icon size={26} strokeWidth={1.25}/></div>
-              <h3>{module.title}</h3>
-              <p>{module.text}</p>
-              <span className="module-arrow"><ArrowUpRight size={17}/></span>
-            </article>;
-          })}
-        </div>
-      </section>
-
-      <section className="principles" id="principles">
-        <div className="principles-art"><div className="principles-orbit"/><FracturedMark/><span className="principles-caption">BUILT AROUND YOUR BUSINESS</span></div>
-        <div className="principles-copy">
-          <p className="eyebrow">[ 003 — THE XENO PRINCIPLE ]</p>
-          <h2>Clarity from<br/><em>complexity.</em></h2>
-          <p>Less switching. Less scattered context. More room to think, decide and move. XENO is designed to make the whole picture easier to see — and the next move easier to make.</p>
-          <div className="principle-points"><span><Layers3 size={17}/> One connected workspace</span><span><ShieldCheck size={17}/> Human control, by design</span><span><Sparkles size={17}/> Intelligence with context</span></div>
-        </div>
-      </section>
-
-      <section className="closing" id="waitlist">
-        <div className="closing-glow"/>
-        <p className="eyebrow">THE NEXT WAY TO WORK</p>
-        <h2>Your business.<br/><span>One intelligence.</span></h2>
-        <p>XENO AI is taking shape. Be part of what comes next.</p>
-        <a className="button button-primary" href="#platform">Explore the platform <ArrowUpRight size={17}/></a>
-        <div className="closing-mark"><FracturedMark/></div>
-      </section>
-
-      <footer className="site-footer">
-        <a className="brand" href="#"><FracturedMark small/><span>XENO<span className="brand-ai">AI</span></span></a>
-        <span>INTELLIGENCE, IN MOTION.</span>
-        <span>© {new Date().getFullYear()} XENO AI. ALL RIGHTS RESERVED.</span>
-      </footer>
+      <nav ref={tabsRef} aria-label="Scenes">
+        {scenes.map((scene, i) => (
+          <button key={scene.tab} onClick={() => go(i)} aria-current={i === active ? "step" : undefined}>{scene.tab}</button>
+        ))}
+      </nav>
     </main>
   );
 }
