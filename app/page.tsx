@@ -83,6 +83,12 @@ export default function Home() {
   const engine = useRef<{ select: (i: number) => void; stop: () => void } | null>(null);
   const [active, setActive] = useState(0);
   const [ready, setReady] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShowIntro(false), 2800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const go = (i: number) => rootRef.current?.querySelectorAll("section")[i]?.scrollIntoView();
 
@@ -133,6 +139,7 @@ export default function Home() {
 
   return (
     <main ref={rootRef} className={`x3d${ready ? " ready" : ""}${scenes[active].node !== undefined ? " mod" : ""}`}>
+      {showIntro && <div className="xeno-intro-screen" role="status" aria-label="XENO AI loading"><div className="xeno-intro-grid" /><div className="xeno-intro-orb"><i/><i/><i/><b/></div><div className="xeno-intro-wordmark">XENO<span>AI</span></div><p className="xeno-intro-caption">INTELLIGENCE, IN MOTION.</p><div className="xeno-intro-progress"><i/></div><span className="xeno-intro-loading">INITIALIZING NEXUS <b>...</b></span></div>}
       <canvas ref={starsRef} className="x3d-stars" aria-hidden="true" />
       <canvas ref={globeRef} className="x3d-globe" role="img" aria-label="Spinning network globe with four XENO modules" />
       <header>
