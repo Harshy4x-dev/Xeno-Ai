@@ -5,9 +5,9 @@ export const runtime = "nodejs";
 type ChatMessage = { role: "user" | "model"; text: string };
 
 export async function POST(request: NextRequest) {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.XAI_API_KEY;
   if (!apiKey) {
-    return NextResponse.json({ error: "The Gemini API key is not configured on the server." }, { status: 500 });
+    return NextResponse.json({ error: "The Grok API key is not configured on the server." }, { status: 500 });
   }
 
   try {
@@ -18,55 +18,58 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Please send a valid conversation (up to 30 messages)." }, { status: 400 });
     }
 
-    const contents = messages.map((message) => {
+    const chatMessages = messages.map((message) => {
       if (!message || !["user", "model"].includes(message.role) || typeof message.text !== "string") {
         throw new Error("Invalid message format.");
       }
-      const text = message.text.trim().slice(0, 8000);
-      if (!text) throw new Error("Messages cannot be empty.");
-      return { role: message.role, parts: [{ text }] };
+      const content = message.text.trim().slice(0, 8000);
+      if (!content) throw new Error("Messages cannot be empty.");
+      return { role: message.role === "model" ? "assistant" : "user", content };
     });
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "You are XENO Core, the intelligent assistant inside XENO AI. Be clear, helpful, thoughtful, and practical. Support creative work, planning, learning, coding, and business operations. Use a confident but friendly tone. Do not claim to have performed external actions you did not perform."
-            }]
+    const response = await fetch("https://api.x.ai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: "grok-4.7",
+        messages: [
+          {
+            role: "system",
+            content: "You are XENO Core, the intelligent assistant inside XENO AI. Be clear, helpful, thoughtful, and practical. Support creative work, planning, learning, coding, and business operations. Use a confident but friendly tone. Do not claim to have performed external actions you did not perform."
           },
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
-        }),
-        signal: AbortSignal.timeout(60000)
-      }
-    );
+          ...chatMessages
+        ],
+        temperature: 0.7,
+        max_tokens: 2048
+      }),
+      signal: AbortSignal.timeout(60000)
+    });
 
     const data = await response.json();
     if (!response.ok) {
-      console.error("Gemini API returned status", response.status, data?.error?.message || "No provider error message");
+      console.error("xAI API returned status", response.status, data?.error?.message || "No provider error message");
       return NextResponse.json(
         { error: response.status === 401 || response.status === 403
-          ? "Gemini rejected the API key. Check that the key is valid and the Gemini API is enabled."
-          : response.status === 404
-            ? "This Gemini model is unavailable to the API project. Please check model access in Google AI Studio."
-            : response.status === 429
-              ? "Gemini usage limit reached. Please wait a little and try again."
-              : "Gemini could not complete the request. Please try again." },
+          ? "Grok rejected the API key. Check that XAI_API_KEY is valid and your xAI account has API access."
+          : response.status === 429
+            ? "Grok usage limit or available credits reached. Check your xAI API account and try again."
+            : "Grok could not complete the request. Please try again." },
         { status: response.status === 429 ? 429 : 502 }
       );
     }
 
-    const reply = data?.candidates?.[0]?.content?.parts
-      ?.map((part: { text?: string }) => part.text || "")
-      .join("")
-      .trim();
+    const content = data?.choices?.[0]?.message?.content;
+    const reply = typeof content === "string"
+      ? content.trim()
+      : Array.isArray(content)
+        ? content.map((part: { text?: string }) => part?.text || "").join("").trim()
+        : "";
 
     if (!reply) {
-      return NextResponse.json({ error: "Gemini returned an empty response. Please try again." }, { status: 502 });
+      return NextResponse.json({ error: "Grok returned an empty response. Please try again." }, { status: 502 });
     }
 
     return NextResponse.json({ reply });
