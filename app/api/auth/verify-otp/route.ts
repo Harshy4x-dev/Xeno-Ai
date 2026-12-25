@@ -5,7 +5,7 @@ import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
 
 export async function POST(request: Request) {
