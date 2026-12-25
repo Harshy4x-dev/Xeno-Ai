@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomInt } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
-import { adminAuth, adminDb } from "../../../../lib/firebase-admin";
+import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
@@ -10,6 +10,8 @@ const challengeId = (email: string) => createHash("sha256").update(email.toLower
 
 export async function POST(request: Request) {
   try {
+    const adminAuth = getAdminAuth();
+    const adminDb = getAdminDb();
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
