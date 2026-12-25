@@ -4,10 +4,33 @@ export const runtime = "nodejs";
 
 type ChatMessage = { role: "user" | "model"; text: string };
 
+const SYSTEM_PROMPT =
+  "You are XENO Core, the intelligent assistant inside XENO AI. Be clear, helpful, thoughtful, and practical. Support creative work, planning, learning, coding, and business operations. Use a confident but friendly tone. Do not claim to have performed external actions you did not perform. When a task would require an external action, explain what you can do and ask for approval before taking it.";
+
+function extractText(data: any): string {
+  if (typeof data?.output_text === "string") return data.output_text.trim();
+
+  const chunks: string[] = [];
+  if (Array.isArray(data?.output)) {
+    for (const item of data.output) {
+      if (!Array.isArray(item?.content)) continue;
+      for (const part of item.content) {
+        if (part?.type === "output_text" && typeof part.text === "string") {
+          chunks.push(part.text);
+        }
+      }
+    }
+  }
+  return chunks.join("\n").trim();
+}
+
 export async function POST(request: NextRequest) {
   const apiKey = process.env.XAI_API_KEY;
   if (!apiKey) {
-    return NextResponse.json({ error: "The Grok API key is not configured on the server." }, { status: 500 });
+    return NextResponse.json(
+      { error: "The Grok API key is not configured on the server." },
+      { status: 500 }
+    );
   }
 
   try {
@@ -15,61 +38,73 @@ export async function POST(request: NextRequest) {
     const messages = body?.messages as ChatMessage[] | undefined;
 
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) {
-      return NextResponse.json({ error: "Please send a valid conversation (up to 30 messages)." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please send a valid conversation (up to 30 messages)." },
+        { status: 400 }
+      );
     }
 
-    const chatMessages = messages.map((message) => {
+    const input = messages.map((message) => {
       if (!message || !["user", "model"].includes(message.role) || typeof message.text !== "string") {
         throw new Error("Invalid message format.");
       }
-      const content = message.text.trim().slice(0, 8000);
-      if (!content) throw new Error("Messages cannot be empty.");
-      return { role: message.role === "model" ? "assistant" : "user", content };
+
+      const text = message.text.trim().slice(0, 8000);
+      if (!text) throw new Error("Messages cannot be empty.");
+
+      return {
+        role: message.role === "model" ? "assistant" : "user",
+        content: text,
+      };
     });
 
-    const response = await fetch("https://api.x.ai/v1/chat/completions", {
+    const response = await fetch("https://api.x.ai/v1/responses", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
         model: "grok-4.7",
-        messages: [
-          {
-            role: "system",
-            content: "You are XENO Core, the intelligent assistant inside XENO AI. Be clear, helpful, thoughtful, and practical. Support creative work, planning, learning, coding, and business operations. Use a confident but friendly tone. Do not claim to have performed external actions you did not perform."
-          },
-          ...chatMessages
+        input: [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...input,
         ],
-        temperature: 0.7,
-        max_tokens: 2048
+        max_output_tokens: 2048,
+        store: false,
       }),
-      signal: AbortSignal.timeout(60000)
+      signal: AbortSignal.timeout(60000),
     });
 
-    const data = await response.json();
+    const data = await response.json().catch(() => null);
+
     if (!response.ok) {
-      console.error("xAI API returned status", response.status, data?.error?.message || "No provider error message");
-      return NextResponse.json(
-        { error: response.status === 401 || response.status === 403
+      const providerMessage =
+        typeof data?.error?.message === "string" ? data.error.message : "";
+      console.error("xAI API returned status", response.status, providerMessage);
+
+      const message =
+        response.status === 401 || response.status === 403
           ? "Grok rejected the API key. Check that XAI_API_KEY is valid and your xAI account has API access."
           : response.status === 429
             ? "Grok usage limit or available credits reached. Check your xAI API account and try again."
-            : "Grok could not complete the request. Please try again." },
+            : response.status === 400
+              ? "Grok could not accept this request. Please shorten your message or try again."
+              : "Grok could not complete the request. Please try again.";
+
+      return NextResponse.json(
+        { error: message },
         { status: response.status === 429 ? 429 : 502 }
       );
     }
 
-    const content = data?.choices?.[0]?.message?.content;
-    const reply = typeof content === "string"
-      ? content.trim()
-      : Array.isArray(content)
-        ? content.map((part: { text?: string }) => part?.text || "").join("").trim()
-        : "";
-
+    const reply = extractText(data);
     if (!reply) {
-      return NextResponse.json({ error: "Grok returned an empty response. Please try again." }, { status: 502 });
+      console.error("xAI returned no text output", data?.status || "unknown status");
+      return NextResponse.json(
+        { error: "Grok returned an empty response. Please try again." },
+        { status: 502 }
+      );
     }
 
     return NextResponse.json({ reply });
@@ -80,7 +115,11 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message === "Messages cannot be empty.") {
       return NextResponse.json({ error: error.message }, { status: 400 });
     }
+
     console.error("XENO chat route failed:", error instanceof Error ? error.name : "Unknown error");
-    return NextResponse.json({ error: "Unable to reach XENO Core right now. Please try again." }, { status: 500 });
+    return NextResponse.json(
+      { error: "Unable to reach XENO Core right now. Please try again." },
+      { status: 500 }
+    );
   }
 }
