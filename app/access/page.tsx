@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
   signInWithCustomToken, signInWithEmailAndPassword, signOut, User
@@ -23,6 +24,7 @@ function messageFor(error: unknown) {
 }
 
 export default function AccessPage() {
+  const router = useRouter();
   const [mode,setMode]=useState<Mode>("login");
   const [user,setUser]=useState<User|null>(null);
   const [name,setName]=useState("");
@@ -67,9 +69,11 @@ export default function AccessPage() {
         if(!response.ok)throw new Error(data.error||"Unable to verify your code.");
         await signInWithCustomToken(auth,data.customToken);
         setStatus(data.message||"Email verified. Your XENO account is ready.");
+        router.push("/workspace");
       }else{
         await signInWithEmailAndPassword(auth,email.trim(),password);
-        setStatus("You're signed in. Your XENO workspace is the next stage we're building.");
+        setStatus("Signed in. Opening your XENO workspace…");
+        router.push("/workspace");
       }
     }catch(error){setStatus(error instanceof Error && error.message.startsWith("Firebase is")?error.message:messageFor(error));}
     finally{setBusy(false);}
