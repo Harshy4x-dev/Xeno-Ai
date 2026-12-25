@@ -92,6 +92,7 @@ export default function AccessPage() {
         <div className="access-user">{user.displayName||user.email}</div>
         <p>{user.emailVerified?"Email verified":"Email verification pending"}</p>
         {!user.emailVerified&&<button className="access-secondary" onClick={async()=>{if(auth){await sendEmailVerification(user);setStatus("A verification email has been sent.");}}}>Resend verification email</button>}
+        <button className="access-submit" onClick={()=>router.push("/workspace")}>Open XENO workspace</button>
         <button className="access-submit" onClick={async()=>{if(auth){await signOut(auth);setStatus("You have been signed out.");}}}>Sign out</button>
       </div>:<>
         {mode!=="reset"&&<div className="access-switch"><button className={mode==="login"?"selected":""} onClick={()=>switchMode("login")}>Sign in</button><button className={mode==="signup"?"selected":""} onClick={()=>switchMode("signup")}>Create account</button></div>}
