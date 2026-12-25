@@ -37,7 +37,7 @@ export default function AccessPage() {
 
   useEffect(()=>{
     if(!auth){setStatus("Firebase is not configured yet. Check the XENO environment variables.");return;}
-    return onAuthStateChanged(auth,setUser);
+    return onAuthStateChanged(auth,(current)=>{setUser(current);if(current)router.replace("/workspace");});
   },[]);
 
   const sendCode=async()=>{
