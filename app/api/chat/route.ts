@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
         { error: response.status === 401 || response.status === 403
           ? "Gemini rejected the API key. Check that the key is valid and the Gemini API is enabled."
           : response.status === 404
-            ? "The configured Gemini model is unavailable. XENO is switching to a newer model; please try again after deployment."
+            ? "This Gemini model is unavailable to the API project. Please check model access in Google AI Studio."
             : response.status === 429
               ? "Gemini usage limit reached. Please wait a little and try again."
               : "Gemini could not complete the request. Please try again." },
