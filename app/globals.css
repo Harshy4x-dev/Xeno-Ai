@@ -129,3 +129,13 @@ html.x3d-snap { scroll-snap-type: y mandatory; scroll-behavior: smooth; scroll-p
 .xeno-module-view{margin:auto;text-align:center;max-width:460px;padding:32px}.xeno-core-orb.small{width:48px;height:48px;margin-bottom:20px}.xeno-module-view>p:not(.xeno-eyebrow){color:#8295a3;font-size:13px;line-height:1.7}.xeno-module-status{margin:24px auto;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;color:#6f8493;font:9px 'DM Mono',monospace;letter-spacing:.1em}.xeno-module-status b{color:#7beaff;margin-left:9px;font-weight:500}.xeno-module-view>button{padding:12px 15px;border:1px solid rgba(0,217,255,.25);border-radius:8px;background:rgba(0,217,255,.07);color:#a6f0ff;font-size:11px}
 @media(max-width:700px){.xeno-sidebar{width:64px;flex-basis:64px;padding:18px 7px 12px}.xeno-ws-brand{font-size:0;text-align:center;padding:2px 0 20px}.xeno-ws-brand:first-letter{font-size:22px}.xeno-ws-brand span,.xeno-ws-brand small,.xeno-new-chat,.xeno-nav-label,.xeno-sidebar nav button:not(.active){display:none}.xeno-sidebar nav button{justify-content:center;padding:0;font-size:0}.xeno-nav-symbol{font-size:16px}.xeno-sidebar-bottom{flex-direction:column;padding:10px 0}.xeno-user-copy,.xeno-sidebar-bottom button{display:none}.xeno-ws-top{padding:0 13px}.xeno-plan{display:none}.xeno-chat-area{padding:26px 14px 18px}.xeno-prompt-grid{grid-template-columns:1fr}.xeno-chat-intro{margin:auto 0 20px}.xeno-chat-intro h1{font-size:38px}.xeno-composer>div span{font-size:7px}}
 @media(prefers-reduced-motion:reduce){.xeno-prompt-grid button{transition:none}}
+
+/* XENO Core Gemini conversation */
+.xeno-conversation{display:flex;flex-direction:column;gap:14px;max-height:42vh;overflow-y:auto;margin:0 0 16px;padding:2px 3px}
+.xeno-chat-message{padding:14px 15px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(10,18,28,.68)}
+.xeno-chat-message.user{border-color:rgba(0,217,255,.16);background:rgba(0,217,255,.045)}
+.xeno-chat-message>span{font:9px 'DM Mono',monospace;color:#6fe7ff;letter-spacing:.14em}
+.xeno-chat-message p{margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f0;font-size:13px;line-height:1.7}
+.xeno-chat-message.assistant p{color:#c4d4df}
+.xeno-chat-message .xeno-thinking{color:#7beaff}
+.xeno-chat-error{padding:10px 12px;border:1px solid rgba(255,120,120,.2);border-radius:8px;color:#ffb3b3;background:rgba(255,80,80,.05);font-size:11px;line-height:1.5}
