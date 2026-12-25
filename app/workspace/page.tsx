@@ -13,7 +13,6 @@ export default function WorkspacePage() {
   const [active, setActive] = useState("New chat");
   const [input, setInput] = useState("");
   const [sent, setSent] = useState("");
-  const [reply, setReply] = useState("");
   const [chatHistory, setChatHistory] = useState<{role: "user" | "model"; text: string}[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,14 +27,14 @@ export default function WorkspacePage() {
     e.preventDefault();
     const value = input.trim();
     if (!value || loading) return;
-    setSent(value); setInput(""); setReply(""); setError(""); setLoading(true);
+    setSent(value); setInput(""); setError(""); setLoading(true);
     const nextHistory = [...chatHistory, { role: "user" as const, text: value }];
     setChatHistory(nextHistory);
     try {
       const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: nextHistory }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "XENO couldn't respond. Please try again.");
-      setReply(data.reply); setChatHistory([...nextHistory, { role: "model", text: data.reply }]);
+      setChatHistory([...nextHistory, { role: "model", text: data.reply }]);
     } catch (err) { setError(err instanceof Error ? err.message : "Something went wrong."); }
     finally { setLoading(false); }
   };
