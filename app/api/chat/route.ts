@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     });
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -47,13 +47,15 @@ export async function POST(request: NextRequest) {
 
     const data = await response.json();
     if (!response.ok) {
-      console.error("Gemini API returned status", response.status);
+      console.error("Gemini API returned status", response.status, data?.error?.message || "No provider error message");
       return NextResponse.json(
         { error: response.status === 401 || response.status === 403
           ? "Gemini rejected the API key. Check that the key is valid and the Gemini API is enabled."
-          : response.status === 429
-            ? "Gemini usage limit reached. Please wait a little and try again."
-            : "Gemini could not complete the request. Please try again." },
+          : response.status === 404
+            ? "The configured Gemini model is unavailable. XENO is switching to a newer model; please try again after deployment."
+            : response.status === 429
+              ? "Gemini usage limit reached. Please wait a little and try again."
+              : "Gemini could not complete the request. Please try again." },
         { status: response.status === 429 ? 429 : 502 }
       );
     }
