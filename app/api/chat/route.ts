@@ -55,24 +55,32 @@ export async function POST(request: NextRequest) {
       };
     });
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: { maxOutputTokens: 2048 },
-        }),
-        signal: AbortSignal.timeout(60000),
-      }
-    );
+    const requestBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents,
+      generationConfig: { maxOutputTokens: 2048 },
+    });
 
-    const data = await response.json().catch(() => null);
+    // Briefly retry temporary provider overload before returning an error.
+    let response: Response;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: requestBody,
+          signal: AbortSignal.timeout(60000),
+        }
+      );
+      if (response.status !== 503 || attempt === 2) break;
+      await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
+    }
+
+    const data = await response!.json().catch(() => null);
 
     if (!response.ok) {
       const providerMessage =
