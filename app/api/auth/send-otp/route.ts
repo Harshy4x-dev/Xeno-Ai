@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash, randomInt } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
-import { adminDb } from "../../../../lib/firebase-admin";
+import { adminAuth, adminDb } from "../../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
