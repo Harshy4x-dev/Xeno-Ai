@@ -87,3 +87,45 @@ html.x3d-snap { scroll-snap-type: y mandatory; scroll-behavior: smooth; scroll-p
 .x3d .x3d-header-actions{display:flex;align-items:center;gap:10px}
 .x3d .x3d-header-actions a{color:#9beeff;text-decoration:none;font-size:12px;padding:10px 12px;border:1px solid rgba(0,217,255,.25);border-radius:8px}
 @media(max-width:420px){.access-card{padding:28px 20px}.access-status{font-size:8px}}
+
+
+/* XENO NEXUS workspace interface */
+.xeno-workspace{min-height:100svh;display:flex;background:#05070b;color:#edf5fb;font-family:'Space Grotesk',Arial,sans-serif}
+.xeno-workspace-loading{min-height:100svh;display:grid;place-content:center;gap:12px;background:#05070b;color:#b8d3df;font:14px 'Space Grotesk',sans-serif;text-align:center}
+.xeno-workspace-loading a{color:#70e6ff}
+.xeno-sidebar{width:248px;flex:0 0 248px;min-height:100svh;padding:24px 14px 16px;display:flex;flex-direction:column;background:rgba(8,13,21,.96);border-right:1px solid rgba(159,224,245,.1)}
+.xeno-ws-brand{display:block;color:#f5fbff;text-decoration:none;font-size:24px;font-weight:700;letter-spacing:-.06em;padding:2px 12px 22px}
+.xeno-ws-brand span{color:#00d9ff;font-size:12px;margin-left:4px}.xeno-ws-brand small{display:block;margin-top:6px;color:#6f8797;font:8px 'DM Mono',monospace;letter-spacing:.2em}
+.xeno-new-chat{width:100%;min-height:44px;border:1px solid rgba(0,217,255,.28);border-radius:10px;background:rgba(0,217,255,.07);color:#bff6ff;text-align:left;padding:0 13px;font:12px 'Space Grotesk',sans-serif}
+.xeno-nav-label{margin:26px 12px 9px;color:#617482;font:9px 'DM Mono',monospace;letter-spacing:.17em}
+.xeno-sidebar nav{display:grid;gap:4px}.xeno-sidebar nav button{min-height:42px;display:flex;align-items:center;gap:12px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:#8ea0af;text-align:left;font:12px 'Space Grotesk',sans-serif}
+.xeno-sidebar nav button.active{background:rgba(0,217,255,.09);color:#e9fbff;border:1px solid rgba(0,217,255,.12)}
+.xeno-nav-symbol{width:18px;color:#6fe7ff;font-size:15px;text-align:center}
+.xeno-sidebar-bottom{margin-top:auto;padding:13px 7px 0;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:9px}
+.xeno-avatar{width:32px;height:32px;display:grid;place-items:center;border-radius:9px;background:linear-gradient(145deg,#07546b,#102132);color:#b8f5ff;font-size:12px}
+.xeno-user-copy{min-width:0;flex:1;display:grid;gap:3px}.xeno-user-copy b{font-size:11px;font-weight:500}.xeno-user-copy span{font-size:9px;color:#708392;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xeno-sidebar-bottom button{border:0;background:transparent;color:#8ca3b3;padding:8px}
+.xeno-work-main{flex:1;min-width:0;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 42%,rgba(0,217,255,.055),transparent 48%),#05070b}
+.xeno-ws-top{height:68px;flex:0 0 68px;padding:0 28px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.07);color:#8194a3;font:9px 'DM Mono',monospace;letter-spacing:.12em}
+.xeno-ws-top>span{display:flex;align-items:center;gap:8px}.xeno-live-dot{width:6px;height:6px;border-radius:50%;background:#00d9ff;box-shadow:0 0 9px #00d9ff}
+.xeno-ws-top>div{display:flex;align-items:center;gap:14px}.xeno-plan{color:#607483}.xeno-profile{border:1px solid rgba(255,255,255,.12);border-radius:8px;background:rgba(255,255,255,.025);color:#b9c9d5;padding:9px 12px;font:10px 'Space Grotesk',sans-serif}
+.xeno-chat-area{width:min(760px,100%);margin:0 auto;flex:1;display:flex;flex-direction:column;align-items:stretch;padding:35px 24px 22px}
+.xeno-chat-intro{text-align:center;margin:auto 0 28px}.xeno-core-orb{width:66px;height:66px;margin:0 auto 23px;position:relative;border-radius:50%;border:1px solid rgba(0,217,255,.38);background:radial-gradient(circle at 40% 30%,rgba(135,244,255,.3),rgba(0,217,255,.04) 40%,transparent 70%);box-shadow:0 0 38px rgba(0,217,255,.09),inset 0 0 20px rgba(0,217,255,.08);display:grid;place-items:center}
+.xeno-core-orb:before,.xeno-core-orb:after{content:"";position:absolute;inset:8px;border:1px solid rgba(0,217,255,.25);transform:rotate(45deg);border-radius:12px}
+.xeno-core-orb:after{inset:17px;transform:rotate(-25deg);border-color:rgba(168,244,255,.35)}
+.xeno-core-orb span{width:8px;height:8px;border-radius:50%;background:#a6f0ff;box-shadow:0 0 18px 5px rgba(0,217,255,.65)}
+.xeno-eyebrow{font:9px 'DM Mono',monospace;letter-spacing:.19em;color:#00d9ff;margin:0 0 13px}
+.xeno-chat-intro h1,.xeno-module-view h1{font-size:clamp(34px,5vw,54px);line-height:1.05;letter-spacing:-.055em;font-weight:500;margin:0}.xeno-chat-intro h1 em{font-style:normal;color:#72e7ff}
+.xeno-chat-sub{max-width:430px;margin:14px auto 0;color:#8093a2;font-size:13px;line-height:1.65}
+.xeno-prompt-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 16px}
+.xeno-prompt-grid button{min-height:60px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:1px solid rgba(255,255,255,.09);border-radius:11px;background:rgba(14,22,32,.62);color:#aebfcb;font:11px 'Space Grotesk',sans-serif;transition:border-color .2s,background .2s}
+.xeno-prompt-grid button:hover{border-color:rgba(0,217,255,.32);background:rgba(0,217,255,.045)}.xeno-prompt-grid button span{color:#58dff8}
+.xeno-composer{padding:13px 14px 10px;border:1px solid rgba(133,226,248,.18);border-radius:15px;background:rgba(11,18,27,.88);box-shadow:0 15px 45px rgba(0,0,0,.2)}
+.xeno-composer textarea{width:100%;resize:vertical;min-height:46px;max-height:140px;border:0;outline:0;background:transparent;color:#eaf7fc;font:13px/1.6 'Space Grotesk',sans-serif}.xeno-composer textarea::placeholder{color:#607584}
+.xeno-composer>div{display:flex;align-items:center;justify-content:space-between;gap:12px}.xeno-composer>div span{color:#607584;font:8px 'DM Mono',monospace;letter-spacing:.035em}
+.xeno-composer button{width:32px;height:32px;border:0;border-radius:9px;background:#b8f4ff;color:#031017;font-size:20px;cursor:pointer}.xeno-composer button:disabled{opacity:.3}
+.xeno-disclaimer{text-align:center;color:#566775;font-size:9px;margin:10px 0 0}
+.xeno-message-preview{margin:0 0 18px;padding:15px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:rgba(10,18,28,.65)}.xeno-message-preview>span{font:9px 'DM Mono',monospace;color:#6fe7ff;letter-spacing:.14em}.xeno-message-preview p{font-size:13px;line-height:1.6;color:#e2edf4}.xeno-engine-note{border-top:1px solid rgba(255,255,255,.07);padding-top:12px;color:#738998;font-size:10px;line-height:1.6}
+.xeno-module-view{margin:auto;text-align:center;max-width:460px;padding:32px}.xeno-core-orb.small{width:48px;height:48px;margin-bottom:20px}.xeno-module-view>p:not(.xeno-eyebrow){color:#8295a3;font-size:13px;line-height:1.7}.xeno-module-status{margin:24px auto;padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:9px;color:#6f8493;font:9px 'DM Mono',monospace;letter-spacing:.1em}.xeno-module-status b{color:#7beaff;margin-left:9px;font-weight:500}.xeno-module-view>button{padding:12px 15px;border:1px solid rgba(0,217,255,.25);border-radius:8px;background:rgba(0,217,255,.07);color:#a6f0ff;font-size:11px}
+@media(max-width:700px){.xeno-sidebar{width:64px;flex-basis:64px;padding:18px 7px 12px}.xeno-ws-brand{font-size:0;text-align:center;padding:2px 0 20px}.xeno-ws-brand:first-letter{font-size:22px}.xeno-ws-brand span,.xeno-ws-brand small,.xeno-new-chat,.xeno-nav-label,.xeno-sidebar nav button:not(.active){display:none}.xeno-sidebar nav button{justify-content:center;padding:0;font-size:0}.xeno-nav-symbol{font-size:16px}.xeno-sidebar-bottom{flex-direction:column;padding:10px 0}.xeno-user-copy,.xeno-sidebar-bottom button{display:none}.xeno-ws-top{padding:0 13px}.xeno-plan{display:none}.xeno-chat-area{padding:26px 14px 18px}.xeno-prompt-grid{grid-template-columns:1fr}.xeno-chat-intro{margin:auto 0 20px}.xeno-chat-intro h1{font-size:38px}.xeno-composer>div span{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.xeno-prompt-grid button{transition:none}}
