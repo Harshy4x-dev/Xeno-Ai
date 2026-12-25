@@ -8,6 +8,44 @@ export const runtime = "nodejs";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
 
+function verificationEmail(code: string, expiresInMinutes = 10) {
+  const safe = code.replace(/[^a-zA-Z0-9]/g, "");
+  const subject = "Your XENO AI verification code";
+
+  const text = `Your XENO AI verification code is ${safe}.
+It expires in ${expiresInMinutes} minutes.
+If you didn't request this, you can ignore this email. Never share this code with anyone.`;
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${subject}</title>
+</head>
+<body style="margin:0;padding:0;background:#05070b;">
+<div style="display:none;max-height:0;overflow:hidden;">Use this code to verify your email. It expires in ${expiresInMinutes} minutes.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#05070b" style="background:#05070b;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#0b1119" style="max-width:480px;background:#0b1119;border:1px solid #1c2733;border-radius:12px;font-family:Arial,Helvetica,sans-serif;">
+    <tr><td style="padding:28px 32px 0;font-size:20px;font-weight:bold;color:#f4f7fa;">XENO <span style="color:#00d9ff;font-size:14px;">AI</span></td></tr>
+    <tr><td style="padding:28px 32px 0;font-size:24px;font-weight:bold;color:#f4f7fa;">Verify your email</td></tr>
+    <tr><td style="padding:12px 32px 0;font-size:15px;line-height:24px;color:#aab6c2;">Enter this code to continue:</td></tr>
+    <tr><td style="padding:20px 32px;">
+      <div style="background:#05070b;border:1px solid #00d9ff;border-radius:8px;padding:18px;text-align:center;font-family:'Courier New',monospace;font-size:34px;font-weight:bold;letter-spacing:8px;color:#a6f0ff;">${safe}</div>
+    </td></tr>
+    <tr><td style="padding:0 32px;font-size:14px;line-height:22px;color:#aab6c2;">This code expires in ${expiresInMinutes} minutes. Never share it with anyone.</td></tr>
+    <tr><td style="padding:20px 32px 28px;font-size:12px;line-height:20px;color:#8495a5;">If you didn't request this code, you can safely ignore this email.</td></tr>
+  </table>
+  <p style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#6f7f8e;margin:20px 0 0;">XENO AI · Intelligence, in motion.</p>
+</td></tr>
+</table>
+</body>
+</html>`;
+
+  return { subject, html, text };
+}
+
 export async function POST(request: Request) {
   try {
     const adminAuth = getAdminAuth();
@@ -67,9 +105,7 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         from,
         to: [email],
-        subject: "Your XENO AI verification code",
-        text: `Your XENO AI verification code is ${code}. It expires in 10 minutes. If you didn't request this, you can ignore this email.`,
-        html: `<div style="font-family:Arial,sans-serif;background:#05070b;color:#f4f7fa;padding:32px"><p style="color:#00d9ff;letter-spacing:3px">XENO AI · NEXUS</p><h1>Your verification code</h1><p>Use this code to create your XENO account.</p><div style="font-size:36px;letter-spacing:10px;font-weight:700;padding:18px 0">${code}</div><p>This code expires in 10 minutes. If you didn't request it, ignore this email.</p></div>`
+        ...verificationEmail(code, 10)
       })
     });
 
