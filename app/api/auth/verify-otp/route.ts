@@ -13,9 +13,10 @@ export async function POST(request: Request) {
     const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const code = typeof body.code === "string" ? body.code.trim() : "";
-    const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";\n    const password = typeof body.password === "string" ? body.password : "";
+    const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
+    const password = typeof body.password === "string" ? body.password : "";
 
-    if (!emailPattern.test(email) || !/^\\d{6}$/.test(code) || !name || password.length < 6) {
+    if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
     }
 
