@@ -45,7 +45,7 @@ export default function WorkspacePage() {
   return <main className="xeno-workspace">
     <aside className="xeno-sidebar">
       <Link href="/" className="xeno-ws-brand">XENO<span>AI</span><small>NEXUS WORKSPACE</small></Link>
-      <button className="xeno-new-chat" onClick={() => { setActive("New chat"); setSent(""); setReply(""); setChatHistory([]); setInput(""); setError(""); }}>＋ New conversation</button>
+      <button className="xeno-new-chat" onClick={() => { setActive("New chat"); setSent(""); setChatHistory([]); setInput(""); setError(""); }}>＋ New conversation</button>
       <p className="xeno-nav-label">WORKSPACE</p>
       <nav>{sections.map((item, i) => <button key={item} className={active === item ? "active" : ""} onClick={() => { setActive(item); setSent(""); }}><span className="xeno-nav-symbol">{["◈","▦","◎","⌘","▥","⚙"][i]}</span>{item}</button>)}</nav>
       <div className="xeno-sidebar-bottom"><div className="xeno-avatar">{(user.displayName || user.email || "X").slice(0,1).toUpperCase()}</div><div className="xeno-user-copy"><b>{user.displayName || "XENO User"}</b><span>{user.email}</span></div><button aria-label="Sign out" title="Sign out" onClick={() => signOut(auth!)}>↗</button></div>
