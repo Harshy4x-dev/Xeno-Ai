@@ -15,7 +15,8 @@
     "next": "^15.5.9",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "three": "^0.182.0"
+    "three": "^0.182.0",
+    "firebase-admin": "^13.0.2"
   },
   "devDependencies": {
     "@types/node": "^22.19.1",
