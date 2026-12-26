@@ -100,7 +100,7 @@ export default function AccessPage() {
           {mode==="signup"&&<label>Full name<input value={name} onChange={e=>setName(e.target.value)} autoComplete="name" placeholder="Your name" required disabled={otpSent}/></label>}
           <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" required disabled={otpSent}/></label>
           {mode!=="reset"&&<label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder="At least 6 characters" minLength={6} required/></label>}
-          {mode==="signup"&&otpSent&&<label>6-digit email code<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="000000" minLength={6} maxLength={6} pattern="[0-9]{6}" required/></label>}
+          {mode==="signup"&&otpSent&&<label>6-digit email code<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" minLength={6} maxLength={6} pattern="[0-9]{6}" required/></label>}
           {mode==="login"&&<button type="button" className="access-text-button" onClick={()=>switchMode("reset")}>Forgot password?</button>}
           <button className="access-submit" type="submit" disabled={busy}>{busy?"Please wait…":mode==="signup"?(otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":"Sign in"}</button>
         </form>
