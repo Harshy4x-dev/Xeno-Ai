@@ -39,47 +39,28 @@ async function reserveIpAttempt(db: ReturnType<typeof getAdminDb>, address: stri
   });
 }
 
-async function checkAccountLock(db: ReturnType<typeof getAdminDb>, email: string) {
-  const ref = db.collection("loginAccountProtection").doc(hash(email));
-  const now = Date.now();
-  return db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const data = snap.data();
-    const lockedUntil = Number(data?.lockedUntil || 0);
-    if (lockedUntil > now) {
-      return { locked: true, retryAfter: Math.max(1, Math.ceil((lockedUntil - now) / 1000)) };
-    }
-    // Start a fresh failure window after an expired lockout.
-    if (lockedUntil && lockedUntil <= now) {
-      tx.delete(ref);
-    }
-    return { locked: false, retryAfter: 0 };
-  });
-}
-
-async function recordFailure(db: ReturnType<typeof getAdminDb>, email: string) {
-  const ref = db.collection("loginAccountProtection").doc(hash(email));
+async function reserveAccountIpAttempt(db: ReturnType<typeof getAdminDb>, email: string, address: string) {
+  // A failed-login limit scoped to both account and source IP avoids letting
+  // someone on a different network lock a legitimate user out of their account.
+  if (!address) return { allowed: true as const, retryAfter: 0 };
+  const ref = db.collection("loginAccountIpRateLimits").doc(hash(email + ":" + address));
   const now = Date.now();
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const data = snap.data();
     const start = typeof data?.windowStart === "number" ? data.windowStart : 0;
+    const count = typeof data?.count === "number" ? data.count : 0;
     const active = now >= start && now - start < WINDOW_MS;
-    const failures = active && typeof data?.failures === "number" ? data.failures : 0;
-    const next = failures + 1;
-    const lockedUntil = next >= ACCOUNT_MAX_FAILURES ? now + WINDOW_MS : 0;
+    if (active && count >= 5) {
+      return { allowed: false as const, retryAfter: Math.max(1, Math.ceil((start + WINDOW_MS - now) / 1000)) };
+    }
     tx.set(ref, {
       windowStart: active ? start : now,
-      failures: next,
-      lockedUntil,
+      count: active ? count + 1 : 1,
       updatedAt: now,
     });
-    return { locked: next >= ACCOUNT_MAX_FAILURES, retryAfter: lockedUntil ? 900 : 0 };
+    return { allowed: true as const, retryAfter: 0 };
   });
-}
-
-async function clearAccountFailures(db: ReturnType<typeof getAdminDb>, email: string) {
-  await db.collection("loginAccountProtection").doc(hash(email)).delete();
 }
 
 export async function POST(request: Request) {
@@ -109,19 +90,12 @@ export async function POST(request: Request) {
     }
 
     const db = getAdminDb();
-    const ipLimit = await reserveIpAttempt(db, clientAddress(request));
+    const address = clientAddress(request);
+    const ipLimit = await reserveIpAttempt(db, address);
     if (!ipLimit.allowed) {
       return NextResponse.json(
         { error: "Too many sign-in attempts from this network. Please wait before trying again." },
         { status: 429, headers: { "Retry-After": String(ipLimit.retryAfter) } }
-      );
-    }
-
-    const account = await checkAccountLock(db, email);
-    if (account.locked) {
-      return NextResponse.json(
-        { error: "This account is temporarily locked after repeated failed sign-in attempts. Please try again later or reset your password." },
-        { status: 423, headers: { "Retry-After": String(account.retryAfter) } }
       );
     }
 
@@ -158,13 +132,14 @@ export async function POST(request: Request) {
     if (!response.ok || typeof result?.localId !== "string") {
       const errorCode = String(result?.error?.message || "");
       if (["EMAIL_NOT_FOUND", "INVALID_PASSWORD", "INVALID_LOGIN_CREDENTIALS", "USER_DISABLED"].includes(errorCode)) {
-        const failure = await recordFailure(db, email);
-        return NextResponse.json(
-          { error: failure.locked
-            ? "Too many failed sign-in attempts. This account is locked for 15 minutes."
-            : "Email or password is incorrect." },
-          failure.locked ? { status: 423, headers: { "Retry-After": "900" } } : { status: 401 }
-        );
+        const accountIpLimit = await reserveAccountIpAttempt(db, email, address);
+        if (!accountIpLimit.allowed) {
+          return NextResponse.json(
+            { error: "Too many sign-in attempts for this account from this network. Please wait before trying again." },
+            { status: 429, headers: { "Retry-After": String(accountIpLimit.retryAfter) } }
+          );
+        }
+        return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401 });
       }
       if (errorCode === "TOO_MANY_ATTEMPTS_TRY_LATER") {
         return NextResponse.json({ error: "Firebase has temporarily limited sign-in attempts. Please wait and try again." }, { status: 429 });
@@ -172,7 +147,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sign-in is temporarily unavailable. Please try again." }, { status: 503 });
     }
 
-    await clearAccountFailures(db, email);
     const customToken = await getAdminAuth().createCustomToken(result.localId);
     return NextResponse.json({ customToken, message: "Signed in. Opening your XENO workspace…" });
   } catch (error) {
