@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminAuth } from "../../../lib/firebase-admin";
+import { getAdminAuth, getAdminDb } from "../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
@@ -7,6 +7,10 @@ type ChatMessage = { role: "user" | "model"; text: string };
 
 const SYSTEM_PROMPT =
   "You are XENO Core, the intelligent assistant inside XENO AI. Be clear, helpful, thoughtful, and practical. Support creative work, planning, learning, coding, and business operations. Use a confident but friendly tone. Do not claim to have performed external actions you did not perform. When a task would require an external action, explain what you can do and ask for approval before taking it.";
+
+const CHAT_WINDOW_MS = 60_000;
+const CHAT_REQUESTS_PER_WINDOW = 12;
+const MAX_BODY_BYTES = 128 * 1024;
 
 function extractText(data: any): string {
   const parts = data?.candidates?.[0]?.content?.parts;
@@ -18,21 +22,80 @@ function extractText(data: any): string {
     .trim();
 }
 
+async function reserveChatRequest(uid: string) {
+  const db = getAdminDb();
+  const ref = db.collection("chatRateLimits").doc(uid);
+  const now = Date.now();
+
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const data = snapshot.data();
+    const windowStart =
+      typeof data?.windowStart === "number" ? data.windowStart : 0;
+    const count = typeof data?.count === "number" ? data.count : 0;
+    const windowIsActive = now - windowStart < CHAT_WINDOW_MS && now >= windowStart;
+
+    if (windowIsActive && count >= CHAT_REQUESTS_PER_WINDOW) {
+      return {
+        allowed: false as const,
+        retryAfter: Math.max(1, Math.ceil((windowStart + CHAT_WINDOW_MS - now) / 1000)),
+      };
+    }
+
+    transaction.set(
+      ref,
+      {
+        windowStart: windowIsActive ? windowStart : now,
+        count: windowIsActive ? count + 1 : 1,
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+
+    return { allowed: true as const, retryAfter: 0 };
+  });
+}
+
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
-  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
   if (!tokenMatch) {
     return NextResponse.json({ error: "Sign in to use XENO Core." }, { status: 401 });
   }
 
+  let uid: string;
   try {
-    await getAdminAuth().verifyIdToken(tokenMatch[1]);
+    const decodedToken = await getAdminAuth().verifyIdToken(tokenMatch[1]);
+    uid = decodedToken.uid;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (message.includes("Firebase Admin credentials are missing")) {
       return NextResponse.json({ error: "XENO authentication is temporarily unavailable. Please try again later." }, { status: 503 });
     }
     return NextResponse.json({ error: "Your session is invalid or expired. Please sign in again." }, { status: 401 });
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "This conversation is too large. Please shorten it and try again." }, { status: 413 });
+  }
+
+  // Reserve a per-account request slot before calling the paid AI provider.
+  // Fail closed if Firestore is unavailable so the limit cannot be bypassed.
+  try {
+    const limit = await reserveChatRequest(uid);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "You've reached the XENO Core request limit. Please wait a moment and try again." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfter) } }
+      );
+    }
+  } catch (error) {
+    console.error("XENO chat rate-limit check failed:", error instanceof Error ? error.name : "Unknown error");
+    return NextResponse.json(
+      { error: "XENO Core is temporarily unavailable while account protection is checked. Please try again shortly." },
+      { status: 503 }
+    );
   }
 
   const apiKey =
