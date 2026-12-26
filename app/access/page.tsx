@@ -153,7 +153,7 @@ export default function AccessPage() {
           {mode==="login"&&<button type="button" className="access-text-button" onClick={()=>switchMode("reset")}>Forgot password?</button>}
           <button className="access-submit" type="submit" disabled={busy||((mode==="login"||mode==="signup")&&!!turnstileSiteKey&&!turnstileToken)}>{busy?"Please wait…":mode==="signup"?(turnstileSiteKey&&!turnstileToken?"Complete human verification":otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":turnstileSiteKey&&!turnstileToken?"Complete human verification":"Sign in"}</button>
         </form>
-        {mode==="signup"&&otpSent&&<button className="access-text-button back-login" type="button" disabled={busy} onClick={sendCode} disabled={!!turnstileSiteKey&&!turnstileToken}>Resend code</button>}
+        {mode==="signup"&&otpSent&&<button className="access-text-button back-login" type="button" disabled={busy|| (!!turnstileSiteKey&&!turnstileToken)} onClick={sendCode}>Resend code</button>}
         {mode==="reset"&&<button className="access-text-button back-login" onClick={()=>switchMode("login")}>Back to sign in</button>}
       </>}
       <p className="access-message" role="status">{status}</p>
