@@ -125,6 +125,25 @@ export async function POST(request: Request) {
       );
     }
 
+    // Turnstile is enforced when the server secret is configured in Vercel.
+    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+    if (turnstileSecret) {
+      const token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
+      if (!token || token.length > 2048) {
+        return NextResponse.json({ error: "Please complete the human verification challenge." }, { status: 403 });
+      }
+      const verification = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ secret: turnstileSecret, response: token, remoteip: clientAddress(request) }),
+        signal: AbortSignal.timeout(8_000),
+      });
+      const verificationResult = await verification.json().catch(() => null);
+      if (!verification.ok || verificationResult?.success !== true) {
+        return NextResponse.json({ error: "Human verification failed. Please try again." }, { status: 403 });
+      }
+    }
+
     const response = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
       {
