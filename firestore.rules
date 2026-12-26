@@ -1,0 +1,14 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // XENO currently performs its Firestore writes through trusted server-side
+    // Firebase Admin SDK routes. Admin SDK access is not governed by these rules.
+    //
+    // Keep all browser/client Firestore access denied until each collection has
+    // an explicit data model, ownership checks, and field-level validation.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
