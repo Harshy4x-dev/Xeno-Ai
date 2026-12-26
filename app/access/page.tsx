@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   onAuthStateChanged, sendEmailVerification, sendPasswordResetEmail,
-  signInWithCustomToken, signInWithEmailAndPassword, signOut, User
+  signInWithCustomToken, signOut, User
 } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 
@@ -71,8 +71,15 @@ export default function AccessPage() {
         setStatus(data.message||"Email verified. Your XENO account is ready.");
         router.push("/workspace");
       }else{
-        await signInWithEmailAndPassword(auth,email.trim(),password);
-        setStatus("Signed in. Opening your XENO workspace…");
+        const response=await fetch("/api/auth/login",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({email:email.trim(),password})
+        });
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||"Unable to sign in.");
+        await signInWithCustomToken(auth,data.customToken);
+        setStatus(data.message||"Signed in. Opening your XENO workspace…");
         router.push("/workspace");
       }
     }catch(error){setStatus(error instanceof Error && error.message.startsWith("Firebase is")?error.message:messageFor(error));}
