@@ -58,7 +58,7 @@ async function reserveChatRequest(uid: string) {
 
 export async function POST(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
-  const tokenMatch = authorization.match(/^Bearer\\s+(.+)$/i);
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
   if (!tokenMatch) {
     return NextResponse.json({ error: "Sign in to use XENO Core." }, { status: 401 });
   }
