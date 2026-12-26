@@ -6,7 +6,7 @@ import { verifyTurnstile } from "../../../../lib/turnstile";
 
 export const runtime = "nodejs";
 
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
 const IP_WINDOW_MS = 15 * 60_000;
 const IP_MAX_VERIFY_REQUESTS = 10;
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!emailPattern.test(email) || !/^\\d{6}$/.test(code) || !name || password.length < 6) {
+    if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
     }
 
