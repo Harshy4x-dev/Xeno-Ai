@@ -10,13 +10,15 @@ Source review of authentication routes, Firebase Admin initialization, the XENO 
 
 - Server-side Firebase Identity Toolkit password sign-in is used; the browser receives a Firebase custom token.
 - Login IP attempts are rate-limited to 10 per 15-minute window using a SHA-256 hashed address key.
-- Account protection locks after five failed credentials for 15 minutes.
-- Account lockout is a possible denial-of-service vector against a known email address. Revisit with progressive delays or risk-based step-up protection before broad release.
+- Failed credentials are additionally limited to five attempts per email+IP pair per 15-minute window.
+- The earlier global email-only lockout was removed because it allowed an attacker on another network to lock a known user out. Commit: `d1fdaa2b6d57e3ad19b46eb6ce125e937d68ed0a`.
+- Account+IP scoping reduces cross-network lockout abuse, but distributed password guessing and the trustworthiness of proxy IP headers still require security testing.
+- Rate-limit documents are written to Firestore collections (`loginIpRateLimits`, `loginAccountIpRateLimits`, `otpIpRateLimits`, and `otpVerifyIpRateLimits`). Current source does not set a Firestore TTL/expiry field on these records; stale documents may accumulate. Decide and configure a retention/TTL policy before broad release.
 - Turnstile verification is implemented in the route, but is conditional on `TURNSTILE_SECRET_KEY`.
 
 ### Signup OTP
 
-- OTP is generated with a cryptographically secure random integer, stored as a salted/secret-bound SHA-256 hash, and expires after 10 minutes.
+- OTP is generated with a cryptographically secure random integer, stored as a secret-bound SHA-256 hash, and expires after 10 minutes.
 - Send endpoint applies a five-per-IP/15-minute limit and a 60-second per-email resend cooldown.
 - Verification uses a Firestore transaction for expiry, attempt counting, and one-time consumption; incorrect attempts are capped at five.
 - Verification endpoint has an additional 10-per-IP/15-minute limit.
@@ -53,9 +55,11 @@ Therefore Turnstile is not active in production yet. Configure both keys and red
 2. Configure Turnstile site and secret keys in Vercel production, then redeploy.
 3. Run authenticated and unauthenticated login/signup/recovery smoke tests and OTP replay/abuse tests.
 4. Design explicit user-owned Firestore collections and Storage paths before changing deny-all rules.
-5. Revisit account lockout denial-of-service risk and add automated tests for auth failure paths.
+5. Add a Firestore TTL/retention policy for hashed rate-limit records and verify expiry behaviour.
+6. Add automated tests for auth failure paths, proxy-IP handling, and distributed guessing scenarios.
 
 ## Deployment evidence
 
 - Regex correction commit: `16dfe17d3a7c911d95a4907e9c46499923d2e0b7` — production deployment confirmed READY.
-- OTP transient-recovery commit: `b84ca04d834cc6ae4112abba09957124395de348` — deployment was still BUILDING at the last status check; verify READY before relying on it in production.
+- OTP transient-recovery commit: `b84ca04d834cc6ae4112abba09957124395de348` — subsequent deployments were deployed; see current production history.
+- Account-lockout mitigation commit: `d1fdaa2b6d57e3ad19b46eb6ce125e937d68ed0a` — production deployment `dpl_9f3weLXewNPjEHLpwJLbz4AiF4ZQ` confirmed READY. Homepage and `/access` returned HTTP 200; no error/fatal runtime logs were returned in the checked 30-minute window. This is route smoke evidence, not end-to-end authentication verification.
