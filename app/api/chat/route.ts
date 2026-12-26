@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Briefly retry temporary provider overload before returning an error.
-    let response: Response;
+    let response: Response | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       response = await fetch(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
@@ -80,7 +80,9 @@ export async function POST(request: NextRequest) {
       await new Promise((resolve) => setTimeout(resolve, 900 * (attempt + 1)));
     }
 
-    const data = await response!.json().catch(() => null);
+    if (!response) throw new Error("Gemini request did not produce a response.");
+
+    const data = await response.json().catch(() => null);
 
     if (!response.ok) {
       const providerMessage =
