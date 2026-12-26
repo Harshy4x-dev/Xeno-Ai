@@ -67,7 +67,7 @@ export default function WorkspacePage() {
   const id=chatId||String(Date.now());
   const store=(messages:Message[])=>setChats(list=>[{id,title:messages[0]?.text.slice(0,40)||"New chat",messages},...list.filter(c=>c.id!==id)].slice(0,30));
   const controller=new AbortController();request.current=controller;setChatId(id);store(history);setError("");setLoading(true);
-  try { const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:withProfile(history,profile)}),signal:controller.signal});const data=await res.json();if(!res.ok)throw new Error(data.error||"XENO couldn't respond. Please try again.");if(!controller.signal.aborted)store([...history,{role:"model",text:data.reply}]); }
+  try { if(!user)throw new Error("Sign in again to continue.");const idToken=await user.getIdToken();const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":`Bearer ${idToken}`},body:JSON.stringify({messages:withProfile(history,profile)}),signal:controller.signal});const data=await res.json();if(!res.ok)throw new Error(data.error||"XENO couldn't respond. Please try again.");if(!controller.signal.aborted)store([...history,{role:"model",text:data.reply}]); }
   catch(err){if(!controller.signal.aborted)setError(err instanceof Error?err.message:"Something went wrong.");}
   finally{if(request.current===controller){request.current=null;setLoading(false);}}
  };
