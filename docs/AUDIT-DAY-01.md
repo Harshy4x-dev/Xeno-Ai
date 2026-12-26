@@ -111,3 +111,23 @@ Do not share service-account private keys, API secrets, OTP values, or other cre
 - [ ] Clean production build independently executed and recorded.
 
 **Status: IN PROGRESS.** No application code or production configuration was changed during this Day 2 review.
+
+
+## Day 3 — OTP verification hardening
+
+Audit date: 2026-12-26
+
+### Implemented
+- Reworked `app/api/auth/verify-otp/route.ts` so challenge lookup, expiry checks, attempt-count checks, failed-attempt increments, and one-time challenge consumption run inside a Firestore transaction.
+- Added explicit rejection for already-consumed challenges.
+- The fifth incorrect attempt now locks and deletes the challenge atomically, preventing parallel requests from bypassing the attempt limit.
+- Kept the existing email normalization, six-digit code format, hashed-code comparison, name check, and Firebase account creation flow.
+
+### Verification still required
+- [ ] Confirm the Firestore Admin SDK has access to the `emailOtpChallenges` collection in the active production project.
+- [ ] Run concurrent incorrect-code tests and confirm the attempt cap cannot be bypassed.
+- [ ] Run a successful signup test and confirm the OTP cannot be replayed.
+- [ ] Run a clean production build and verify the deployment reaches READY.
+- [ ] Confirm failure recovery if Firebase account creation fails after the OTP challenge is marked consumed.
+
+**Status: Implemented in source; not yet runtime-verified.**
