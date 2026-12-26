@@ -69,3 +69,45 @@ Scope: Read-only review of the current `main` branch. No production data or secr
 ## Do not change yet
 
 Do not blindly replace `xeno-ai2` with `xeno-ai` until the production Vercel environment and Firebase Console project are confirmed. Do not deploy permissive Firestore or Storage rules as a workaround.
+
+
+## Day 2 — Security verification and baseline testing
+
+Audit date: 2026-12-26
+
+### Verified during Day 2
+
+- [x] Confirmed the latest production deployment for commit `f28a39df37ab2b56114399f1b3147506e32f82a7` is `READY` on Vercel.
+- [x] Re-inspected the production chat route. Firebase ID-token verification is present; the decoded UID is not retained for per-user authorization, metering, or quotas.
+- [x] Re-inspected OTP send and verify routes. Send cooldown is transaction-backed (60 seconds per normalized email). Verification attempts are incremented with a separate read/update sequence, so simultaneous attempts can race.
+- [x] Confirmed there is no `firebase.json`, root `firestore.rules`, or root `storage.rules` in the repository paths checked. This does not establish whether rules exist in Firebase Console.
+- [x] Queried Vercel production runtime logs for the latest 30 minutes; the logs API returned no records. This is not proof that all routes work or that no errors occurred.
+- [x] Confirmed the Vercel Hobby runtime-log retention rejected a 60-minute query; no broader runtime-log conclusion can be made from that failed query.
+
+### Day 2 findings and limits
+
+1. **P1 — Firestore and Storage rules remain unverified.** The repository has no Firebase deployment config or rules files at the checked root paths, and this workspace has no direct Firebase Console access. Do not deploy guessed or permissive rules.
+2. **P1 — Chat usage controls remain absent.** Authentication is checked, but the route has no visible per-user rate limit, concurrency control, or durable usage accounting.
+3. **P2 — OTP verification attempts are not atomic.** Concurrent requests can read the same attempt count and both proceed before either update is committed. This should be replaced with a transaction that checks expiry/attempt count and increments atomically.
+4. **P2 — Production smoke tests are incomplete.** Vercel reports the deployment as READY, but runtime logs alone cannot prove that signup, login, authenticated chat, Firestore access, or Storage access work end to end.
+
+### User-side verification required
+
+Open Firebase Console for project `xeno-ai2` and share screenshots of:
+- Authentication → Sign-in method (enabled providers only; hide personal email addresses if shown).
+- Firestore Database → Rules.
+- Storage → Rules.
+
+Do not share service-account private keys, API secrets, OTP values, or other credentials.
+
+### Day 2 status
+
+- [x] Production deployment state checked.
+- [x] Chat authentication and quota boundary rechecked.
+- [x] OTP send/verify security paths rechecked.
+- [x] Repository Firebase rules/config presence checked.
+- [ ] Firebase Console Authentication, Firestore Rules, and Storage Rules inspected.
+- [ ] Authenticated and unauthenticated production smoke tests completed.
+- [ ] Clean production build independently executed and recorded.
+
+**Status: IN PROGRESS.** No application code or production configuration was changed during this Day 2 review.
