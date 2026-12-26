@@ -75,9 +75,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Your session is invalid or expired. Please sign in again." }, { status: 401 });
   }
 
-  const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > MAX_BODY_BYTES) {
-    return NextResponse.json({ error: "This conversation is too large. Please shorten it and try again." }, { status: 413 });
+  let rawBody: string;
+  try {
+    rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: "This conversation is too large. Please shorten it and try again." }, { status: 413 });
+    }
+  } catch {
+    return NextResponse.json({ error: "Unable to read the conversation. Please try again." }, { status: 400 });
   }
 
   // Reserve a per-account request slot before calling the paid AI provider.
@@ -111,7 +116,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    let body: any;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "The conversation payload is not valid JSON." }, { status: 400 });
+    }
     const messages = body?.messages as ChatMessage[] | undefined;
 
     if (!Array.isArray(messages) || messages.length === 0 || messages.length > 30) {
