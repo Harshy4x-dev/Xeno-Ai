@@ -55,7 +55,7 @@ export default function AccessPage() {
   },[]);
 
   useEffect(()=>{
-    if(mode!=="login" || !turnstileSiteKey || !turnstileContainer.current) return;
+    if((mode!=="login" && mode!=="signup") || !turnstileSiteKey || !turnstileContainer.current) return;
     let cancelled=false;
     const mount=()=>{
       if(cancelled || !window.turnstile || !turnstileContainer.current || turnstileWidget.current) return;
@@ -82,12 +82,12 @@ export default function AccessPage() {
   const sendCode=async()=>{
     setStatus("");setBusy(true);
     try{
-      const response=await fetch("/api/auth/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),name:name.trim()})});
+      const response=await fetch("/api/auth/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),name:name.trim(),turnstileToken})});
       const data=await response.json();
       if(!response.ok)throw new Error(data.error||"Unable to send a code.");
       setOtpSent(true);setStatus(data.message||"A 6-digit code has been sent. Check your inbox.");
     }catch(error){setStatus(messageFor(error));}
-    finally{setBusy(false);}
+    finally{setBusy(false);setTurnstileToken("");if(turnstileWidget.current&&window.turnstile)window.turnstile.reset(turnstileWidget.current);}
   };
 
   const submit=async(e:FormEvent<HTMLFormElement>)=>{
@@ -103,7 +103,7 @@ export default function AccessPage() {
           await sendCode();
           return;
         }
-        const response=await fetch("/api/auth/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),name:name.trim(),password,code:otp.trim()})});
+        const response=await fetch("/api/auth/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim(),name:name.trim(),password,code:otp.trim(),turnstileToken})});
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"Unable to verify your code.");
         await signInWithCustomToken(auth,data.customToken);
@@ -124,7 +124,7 @@ export default function AccessPage() {
         router.push("/workspace");
       }
     }catch(error){setStatus(error instanceof Error && error.message.startsWith("Firebase is")?error.message:messageFor(error));}
-    finally{setBusy(false);}
+    finally{setBusy(false);if(mode!=="reset"){setTurnstileToken("");if(turnstileWidget.current&&window.turnstile)window.turnstile.reset(turnstileWidget.current);}}
   };
 
   const switchMode=(next:Mode)=>{setMode(next);setPassword("");setOtp("");setOtpSent(false);setTurnstileToken("");setStatus("");};
@@ -149,11 +149,11 @@ export default function AccessPage() {
           <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" required disabled={otpSent}/></label>
           {mode!=="reset"&&<label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder="At least 6 characters" minLength={6} required/></label>}
           {mode==="signup"&&otpSent&&<label>6-digit email code<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" minLength={6} maxLength={6} pattern="[0-9]{6}" required/></label>}
-          {mode==="login"&&turnstileSiteKey&&<div className="access-human-check"><span>PROVE YOU’RE HUMAN</span><div ref={turnstileContainer}/></div>}
+          {(mode==="login"||mode==="signup")&&turnstileSiteKey&&<div className="access-human-check"><span>PROVE YOU’RE HUMAN</span><div ref={turnstileContainer}/></div>}
           {mode==="login"&&<button type="button" className="access-text-button" onClick={()=>switchMode("reset")}>Forgot password?</button>}
-          <button className="access-submit" type="submit" disabled={busy||(mode==="login"&&!!turnstileSiteKey&&!turnstileToken)}>{busy?"Please wait…":mode==="signup"?(otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":turnstileSiteKey&&!turnstileToken?"Complete human verification":"Sign in"}</button>
+          <button className="access-submit" type="submit" disabled={busy||((mode==="login"||mode==="signup")&&!!turnstileSiteKey&&!turnstileToken)}>{busy?"Please wait…":mode==="signup"?(turnstileSiteKey&&!turnstileToken?"Complete human verification":otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":turnstileSiteKey&&!turnstileToken?"Complete human verification":"Sign in"}</button>
         </form>
-        {mode==="signup"&&otpSent&&<button className="access-text-button back-login" type="button" disabled={busy} onClick={sendCode}>Resend code</button>}
+        {mode==="signup"&&otpSent&&<button className="access-text-button back-login" type="button" disabled={busy} onClick={sendCode} disabled={!!turnstileSiteKey&&!turnstileToken}>Resend code</button>}
         {mode==="reset"&&<button className="access-text-button back-login" onClick={()=>switchMode("login")}>Back to sign in</button>}
       </>}
       <p className="access-message" role="status">{status}</p>
