@@ -5,7 +5,7 @@ import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
-const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
 
 type VerificationResult = "valid" | "missing" | "expired" | "locked" | "incorrect" | "name_mismatch" | "already_used";
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!emailPattern.test(email) || !/^\\d{6}$/.test(code) || !name || password.length < 6) {
+    if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
     }
 
