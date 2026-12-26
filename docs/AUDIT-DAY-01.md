@@ -16,8 +16,9 @@ Scope: Read-only review of the current `main` branch. No production data or secr
 ### P1 — Firebase project configuration is inconsistent
 - `.env.example` currently points the public Firebase configuration at project `xeno-ai2`.
 - The Admin SDK uses separate `FIREBASE_ADMIN_*` variables and does not enforce that its project ID matches the public Firebase project.
-- The intended production Firebase project has previously been identified as `xeno-ai`, so this discrepancy must be reconciled against the actual Vercel production environment before changing any values.
-- Risk: browser authentication, Firestore access, and server-side Admin operations could target different Firebase projects.
+- The Vercel project environment was inspected without decrypting secrets. Its production public Firebase project ID and Admin SDK project ID are both set to `xeno-ai2`; the public auth domain and storage bucket also point to `xeno-ai2`.
+- The repository's `.env.example` matches that current Vercel project configuration. The previously remembered `xeno-ai` project name is not the active project ID shown in Vercel.
+- No project-ID mismatch is currently evident in the inspected production Vercel variables. Firebase Console must still be checked to confirm the deployed project's Auth, Firestore and Storage resources are configured as expected.
 
 ### P1 — Persistent product data is not implemented yet
 - Chat history and business profile use browser `localStorage`; they are not cross-device or server-persistent.
@@ -61,9 +62,9 @@ Scope: Read-only review of the current `main` branch. No production data or secr
 - [x] Inspect Firebase client and Admin SDK configuration.
 - [x] Inspect OTP send and verification routes.
 - [x] Identify placeholder modules and current persistence boundaries.
-- [ ] Confirm the actual Vercel production Firebase project IDs and environment-variable parity.
+- [x] Confirm Vercel production public and Admin Firebase project IDs match: `xeno-ai2`.
 - [ ] Inspect deployed Firestore and Storage rules in Firebase Console.
-- [ ] Run a clean production build and record the result.
+- [ ] Run a clean production build and record the result (latest production deployment is currently building).
 
 ## Do not change yet
 
