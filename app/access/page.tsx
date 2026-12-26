@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -10,6 +10,17 @@ import {
 import { auth } from "../../lib/firebase";
 
 type Mode = "login" | "signup" | "reset";
+const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: HTMLElement, options: Record<string, unknown>) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
 function messageFor(error: unknown) {
   const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
   const map: Record<string,string> = {
@@ -34,11 +45,39 @@ export default function AccessPage() {
   const [otpSent,setOtpSent]=useState(false);
   const [status,setStatus]=useState("");
   const [busy,setBusy]=useState(false);
+  const [turnstileToken,setTurnstileToken]=useState("");
+  const turnstileContainer=useRef<HTMLDivElement|null>(null);
+  const turnstileWidget=useRef<string|null>(null);
 
   useEffect(()=>{
     if(!auth){setStatus("Firebase is not configured yet. Check the XENO environment variables.");return;}
     return onAuthStateChanged(auth,(current)=>{setUser(current);if(current)router.replace("/workspace");});
   },[]);
+
+  useEffect(()=>{
+    if(mode!=="login" || !turnstileSiteKey || !turnstileContainer.current) return;
+    let cancelled=false;
+    const mount=()=>{
+      if(cancelled || !window.turnstile || !turnstileContainer.current || turnstileWidget.current) return;
+      turnstileWidget.current=window.turnstile.render(turnstileContainer.current,{
+        sitekey:turnstileSiteKey,
+        theme:"dark",
+        callback:(token:string)=>setTurnstileToken(token),
+        "expired-callback":()=>setTurnstileToken(""),
+        "error-callback":()=>{setTurnstileToken("");setStatus("Human verification could not load. Please retry.");},
+      });
+    };
+    const existing=document.querySelector<HTMLScriptElement>('script[src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"]');
+    if(window.turnstile){mount();}
+    else if(existing){existing.addEventListener("load",mount,{once:true});}
+    else{
+      const script=document.createElement("script");
+      script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async=true;script.defer=true;script.onload=mount;
+      document.head.appendChild(script);
+    }
+    return ()=>{cancelled=true;if(turnstileWidget.current&&window.turnstile){window.turnstile.remove(turnstileWidget.current);turnstileWidget.current=null;}};
+  },[mode]);
 
   const sendCode=async()=>{
     setStatus("");setBusy(true);
@@ -74,10 +113,12 @@ export default function AccessPage() {
         const response=await fetch("/api/auth/login",{
           method:"POST",
           headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({email:email.trim(),password})
+          body:JSON.stringify({email:email.trim(),password,turnstileToken})
         });
         const data=await response.json();
         if(!response.ok)throw new Error(data.error||"Unable to sign in.");
+        setTurnstileToken("");
+        if(turnstileWidget.current&&window.turnstile)window.turnstile.reset(turnstileWidget.current);
         await signInWithCustomToken(auth,data.customToken);
         setStatus(data.message||"Signed in. Opening your XENO workspace…");
         router.push("/workspace");
@@ -86,7 +127,7 @@ export default function AccessPage() {
     finally{setBusy(false);}
   };
 
-  const switchMode=(next:Mode)=>{setMode(next);setPassword("");setOtp("");setOtpSent(false);setStatus("");};
+  const switchMode=(next:Mode)=>{setMode(next);setPassword("");setOtp("");setOtpSent(false);setTurnstileToken("");setStatus("");};
 
   return <main className="xeno-access">
     <div className="access-top"><Link href="/" className="access-wordmark">XENO<span>AI</span></Link><span className="access-status">NEXUS / SECURE ACCESS</span></div>
@@ -108,8 +149,9 @@ export default function AccessPage() {
           <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" placeholder="you@company.com" required disabled={otpSent}/></label>
           {mode!=="reset"&&<label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==="signup"?"new-password":"current-password"} placeholder="At least 6 characters" minLength={6} required/></label>}
           {mode==="signup"&&otpSent&&<label>6-digit email code<input inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value.replace(/\D/g,"").slice(0,6))} placeholder="000000" minLength={6} maxLength={6} pattern="[0-9]{6}" required/></label>}
+          {mode==="login"&&turnstileSiteKey&&<div className="access-human-check"><span>PROVE YOU’RE HUMAN</span><div ref={turnstileContainer}/></div>}
           {mode==="login"&&<button type="button" className="access-text-button" onClick={()=>switchMode("reset")}>Forgot password?</button>}
-          <button className="access-submit" type="submit" disabled={busy}>{busy?"Please wait…":mode==="signup"?(otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":"Sign in"}</button>
+          <button className="access-submit" type="submit" disabled={busy||(mode==="login"&&!!turnstileSiteKey&&!turnstileToken)}>{busy?"Please wait…":mode==="signup"?(otpSent?"Verify code & create account":"Send verification code"):mode==="reset"?"Send reset link":turnstileSiteKey&&!turnstileToken?"Complete human verification":"Sign in"}</button>
         </form>
         {mode==="signup"&&otpSent&&<button className="access-text-button back-login" type="button" disabled={busy} onClick={sendCode}>Resend code</button>}
         {mode==="reset"&&<button className="access-text-button back-login" onClick={()=>switchMode("login")}>Back to sign in</button>}
