@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
+import { verifyTurnstile } from "../../../../lib/turnstile";
 
 export const runtime = "nodejs";
 
@@ -35,6 +36,10 @@ export async function POST(request: Request) {
 
     if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
+    }
+
+    if (!(await verifyTurnstile(body.turnstileToken, request))) {
+      return NextResponse.json({ error: "Human verification failed. Please complete the challenge and try again." }, { status: 403 });
     }
 
     const secret = process.env.OTP_HASH_SECRET;
