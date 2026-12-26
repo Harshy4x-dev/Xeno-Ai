@@ -128,7 +128,38 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: response.error }, { status: response.status });
     }
 
-    const user = await adminAuth.createUser({ email, displayName: name, password, emailVerified: true });
+    let user;
+    try {
+      user = await adminAuth.createUser({ email, displayName: name, password, emailVerified: true });
+    } catch (createError) {
+      // If account creation failed before Firebase created the user, release the
+      // one-time challenge so a transient outage does not strand the signup.
+      // An email-already-exists response is deliberately not released: another
+      // request may already have completed account creation for this address.
+      const createCode =
+        typeof createError === "object" && createError && "code" in createError
+          ? String(createError.code)
+          : "";
+      if (createCode !== "auth/email-already-exists") {
+        await adminDb.runTransaction(async (transaction) => {
+          const latest = await transaction.get(ref);
+          if (!latest.exists) return;
+          const latestData = latest.data()!;
+          const expiresAt = latestData.expiresAt as Timestamp | undefined;
+          if (
+            latestData.consumedAt &&
+            expiresAt &&
+            expiresAt.toMillis() > Date.now()
+          ) {
+            transaction.update(ref, { consumedAt: FieldValue.delete() });
+          }
+        }).catch(() => {
+          // Preserve the original Firebase error; the challenge may expire naturally.
+        });
+      }
+      throw createError;
+    }
+
     const customToken = await adminAuth.createCustomToken(user.uid);
     await ref.delete();
 
