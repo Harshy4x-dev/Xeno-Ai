@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createHash, randomInt } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
+import { verifyTurnstile } from "../../../../lib/turnstile";
 
 export const runtime = "nodejs";
 
@@ -105,6 +106,10 @@ export async function POST(request: Request) {
     }
     if (!name) {
       return NextResponse.json({ error: "Enter your name to create an account." }, { status: 400 });
+    }
+
+    if (!(await verifyTurnstile(body.turnstileToken, request))) {
+      return NextResponse.json({ error: "Human verification failed. Please complete the challenge and try again." }, { status: 403 });
     }
 
     const apiKey = process.env.RESEND_API_KEY;
