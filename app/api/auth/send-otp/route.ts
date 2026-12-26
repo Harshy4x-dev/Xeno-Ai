@@ -14,8 +14,8 @@ const IP_MAX_REQUESTS = 5;
 async function reserveIpOtpRequest(db: ReturnType<typeof getAdminDb>, request: Request) {
   // Vercel supplies the client address through its proxy headers. Store only a
   // one-way hash; never persist the raw IP address.
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const address = forwarded || request.headers.get("x-real-ip")?.trim();
+  const address = request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   if (!address) return; // Local/dev environments may not provide proxy headers.
 
   const key = createHash("sha256").update(address).digest("hex");
