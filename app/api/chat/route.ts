@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAdminAuth } from "../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,22 @@ function extractText(data: any): string {
 }
 
 export async function POST(request: NextRequest) {
+  const authorization = request.headers.get("authorization") || "";
+  const tokenMatch = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!tokenMatch) {
+    return NextResponse.json({ error: "Sign in to use XENO Core." }, { status: 401 });
+  }
+
+  try {
+    await getAdminAuth().verifyIdToken(tokenMatch[1]);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("Firebase Admin credentials are missing")) {
+      return NextResponse.json({ error: "XENO authentication is temporarily unavailable. Please try again later." }, { status: 503 });
+    }
+    return NextResponse.json({ error: "Your session is invalid or expired. Please sign in again." }, { status: 401 });
+  }
+
   const apiKey =
     process.env.GEMINI_API_KEY ||
     process.env.GOOGLE_API_KEY ||
