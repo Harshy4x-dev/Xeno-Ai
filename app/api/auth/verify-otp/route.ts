@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { Timestamp } from "firebase-admin/firestore";
+import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getAdminAuth, getAdminDb } from "../../../../lib/firebase-admin";
 
 export const runtime = "nodejs";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
+
+type VerificationResult = "valid" | "missing" | "expired" | "locked" | "incorrect" | "name_mismatch" | "already_used";
 
 export async function POST(request: Request) {
   try {
@@ -18,7 +20,7 @@ export async function POST(request: Request) {
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
+    if (!emailPattern.test(email) || !/^\\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
     }
 
@@ -26,34 +28,54 @@ export async function POST(request: Request) {
     if (!secret) return NextResponse.json({ error: "OTP service is not configured yet." }, { status: 503 });
 
     const ref = adminDb.collection("emailOtpChallenges").doc(challengeId(email));
-    const snapshot = await ref.get();
-    if (!snapshot.exists) {
-      return NextResponse.json({ error: "No active code found. Request a new one." }, { status: 400 });
-    }
-
-    const data = snapshot.data()!;
-    const expiresAt = data.expiresAt as Timestamp;
-    if (!expiresAt || expiresAt.toMillis() <= Date.now()) {
-      await ref.delete();
-      return NextResponse.json({ error: "This code has expired. Request a new one." }, { status: 400 });
-    }
-
-    if (Number(data.attempts || 0) >= 5) {
-      await ref.delete();
-      return NextResponse.json({ error: "Too many incorrect attempts. Request a new code." }, { status: 429 });
-    }
-
-    const expected = String(data.codeHash || "");
     const actual = createHash("sha256").update(email + ":" + code + ":" + secret).digest("hex");
-    const matched = expected.length === actual.length && timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 
-    if (!matched) {
-      await ref.update({ attempts: Number(data.attempts || 0) + 1 });
-      return NextResponse.json({ error: "That code is incorrect. Check it and try again." }, { status: 400 });
-    }
+    // Keep attempt checks, increments, expiry checks and one-time consumption atomic.
+    const result = await adminDb.runTransaction<VerificationResult>(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) return "missing";
 
-    if (String(data.name || "") !== name) {
-      return NextResponse.json({ error: "Name doesn't match the signup request. Request a new code." }, { status: 400 });
+      const data = snapshot.data()!;
+      if (data.consumedAt) return "already_used";
+
+      const expiresAt = data.expiresAt as Timestamp | undefined;
+      if (!expiresAt || expiresAt.toMillis() <= Date.now()) {
+        transaction.delete(ref);
+        return "expired";
+      }
+
+      const attempts = Number(data.attempts || 0);
+      if (attempts >= 5) {
+        transaction.delete(ref);
+        return "locked";
+      }
+
+      if (String(data.name || "") !== name) return "name_mismatch";
+
+      const expected = String(data.codeHash || "");
+      const matched = expected.length === actual.length && timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
+
+      if (!matched) {
+        if (attempts + 1 >= 5) transaction.delete(ref);
+        else transaction.update(ref, { attempts: attempts + 1 });
+        return attempts + 1 >= 5 ? "locked" : "incorrect";
+      }
+
+      transaction.update(ref, { consumedAt: FieldValue.serverTimestamp() });
+      return "valid";
+    });
+
+    if (result !== "valid") {
+      const responses: Record<Exclude<VerificationResult, "valid">, { error: string; status: number }> = {
+        missing: { error: "No active code found. Request a new one.", status: 400 },
+        expired: { error: "This code has expired. Request a new one.", status: 400 },
+        locked: { error: "Too many incorrect attempts. Request a new code.", status: 429 },
+        incorrect: { error: "That code is incorrect. Check it and try again.", status: 400 },
+        name_mismatch: { error: "Name doesn't match the signup request. Request a new code.", status: 400 },
+        already_used: { error: "This code has already been used. Request a new one.", status: 400 },
+      };
+      const response = responses[result];
+      return NextResponse.json({ error: response.error }, { status: response.status });
     }
 
     const user = await adminAuth.createUser({ email, displayName: name, password, emailVerified: true });
