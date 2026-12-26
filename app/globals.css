@@ -164,3 +164,7 @@ html.x3d-snap { scroll-snap-type: y mandatory; scroll-behavior: smooth; scroll-p
 @keyframes xeno-intro-dots{0%{opacity:.25}100%{opacity:1}}
 @keyframes xeno-intro-fade-out{0%,75%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden;pointer-events:none}}
 @media(prefers-reduced-motion:reduce){.xeno-intro-screen,.xeno-intro-screen *{animation-duration:.01ms!important;animation-iteration-count:1!important}.xeno-intro-screen{animation-delay:0s!important}}
+
+.access-human-check{display:grid;gap:9px;justify-items:start;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:9px;background:rgba(8,14,22,.65)}
+.access-human-check>span{font:9px 'DM Mono',monospace;letter-spacing:.13em;color:#8195a4}
+.access-human-check>div{min-height:65px;max-width:100%;overflow:hidden}
