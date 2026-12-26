@@ -1,5 +1,3 @@
-import { createHash } from "node:crypto";
-
 function clientAddress(request: Request) {
   return request.headers.get("x-real-ip")?.trim()
     || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
