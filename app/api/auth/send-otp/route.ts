@@ -7,6 +7,38 @@ export const runtime = "nodejs";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
+const IP_WINDOW_MS = 15 * 60_000;
+const IP_MAX_REQUESTS = 5;
+
+async function reserveIpOtpRequest(db: ReturnType<typeof getAdminDb>, request: Request) {
+  // Vercel supplies the client address through its proxy headers. Store only a
+  // one-way hash; never persist the raw IP address.
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const address = forwarded || request.headers.get("x-real-ip")?.trim();
+  if (!address) return; // Local/dev environments may not provide proxy headers.
+
+  const key = createHash("sha256").update(address).digest("hex");
+  const ref = db.collection("otpIpRateLimits").doc(key);
+  const now = Date.now();
+
+  await db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const data = snapshot.data();
+    const start = typeof data?.windowStart === "number" ? data.windowStart : 0;
+    const count = typeof data?.count === "number" ? data.count : 0;
+    const active = now >= start && now - start < IP_WINDOW_MS;
+
+    if (active && count >= IP_MAX_REQUESTS) {
+      throw new Error("Too many verification requests from this network. Please wait 15 minutes.");
+    }
+
+    tx.set(ref, {
+      windowStart: active ? start : now,
+      count: active ? count + 1 : 1,
+      updatedAt: now,
+    });
+  });
+}
 
 function verificationEmail(code: string, expiresInMinutes = 10) {
   const safe = code.replace(/[^a-zA-Z0-9]/g, "");
@@ -64,6 +96,7 @@ export async function POST(request: Request) {
 
     const adminAuth = getAdminAuth();
     const adminDb = getAdminDb();
+    await reserveIpOtpRequest(adminDb, request);
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
 
@@ -131,7 +164,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: "A 6-digit code has been sent. Check your inbox." });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Something went wrong.";
-    const status = message.includes("wait 60 seconds") ? 429 : 500;
+    const status = message.includes("wait 60 seconds") || message.includes("wait 15 minutes") ? 429 : 500;
     return NextResponse.json({ error: status === 429 ? message : "Unable to send a verification code right now." }, { status });
   }
 }
