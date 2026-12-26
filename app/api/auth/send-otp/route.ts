@@ -48,9 +48,22 @@ If you didn't request this, you can ignore this email. Never share this code wit
 
 export async function POST(request: Request) {
   try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 8 * 1024) {
+      return NextResponse.json({ error: "Request is too large." }, { status: 413 });
+    }
+    let body: any;
+    try {
+      body = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Invalid request payload." }, { status: 400 });
+    }
+
     const adminAuth = getAdminAuth();
     const adminDb = getAdminDb();
-    const body = await request.json();
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
 
@@ -106,7 +119,8 @@ export async function POST(request: Request) {
         from,
         to: [email],
         ...verificationEmail(code, 10)
-      })
+      }),
+      signal: AbortSignal.timeout(12_000)
     });
 
     if (!response.ok) {
