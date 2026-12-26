@@ -41,12 +41,20 @@ async function reserveIpAttempt(db: ReturnType<typeof getAdminDb>, address: stri
 
 async function checkAccountLock(db: ReturnType<typeof getAdminDb>, email: string) {
   const ref = db.collection("loginAccountProtection").doc(hash(email));
-  const snap = await ref.get();
-  const lockedUntil = Number(snap.data()?.lockedUntil || 0);
-  if (lockedUntil > Date.now()) {
-    return { locked: true, retryAfter: Math.max(1, Math.ceil((lockedUntil - Date.now()) / 1000)) };
-  }
-  return { locked: false, retryAfter: 0 };
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.data();
+    const lockedUntil = Number(data?.lockedUntil || 0);
+    if (lockedUntil > now) {
+      return { locked: true, retryAfter: Math.max(1, Math.ceil((lockedUntil - now) / 1000)) };
+    }
+    // Start a fresh failure window after an expired lockout.
+    if (lockedUntil && lockedUntil <= now) {
+      tx.delete(ref);
+    }
+    return { locked: false, retryAfter: 0 };
+  });
 }
 
 async function recordFailure(db: ReturnType<typeof getAdminDb>, email: string) {
