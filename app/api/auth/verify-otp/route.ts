@@ -6,8 +6,39 @@ import { verifyTurnstile } from "../../../../lib/turnstile";
 
 export const runtime = "nodejs";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const emailPattern = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
 const challengeId = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex");
+const IP_WINDOW_MS = 15 * 60_000;
+const IP_MAX_VERIFY_REQUESTS = 10;
+
+async function reserveVerifyIpRequest(db: ReturnType<typeof getAdminDb>, request: Request) {
+  // Trust Vercel's proxy headers; persist only a one-way hash of the address.
+  const address = request.headers.get("x-real-ip")?.trim()
+    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!address) return; // Local/dev may not provide proxy headers.
+
+  const key = createHash("sha256").update(address).digest("hex");
+  const ref = db.collection("otpVerifyIpRateLimits").doc(key);
+  const now = Date.now();
+
+  await db.runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const data = snapshot.data();
+    const start = typeof data?.windowStart === "number" ? data.windowStart : 0;
+    const count = typeof data?.count === "number" ? data.count : 0;
+    const active = now >= start && now - start < IP_WINDOW_MS;
+
+    if (active && count >= IP_MAX_VERIFY_REQUESTS) {
+      throw new Error("Too many code verification requests from this network. Please wait 15 minutes.");
+    }
+
+    tx.set(ref, {
+      windowStart: active ? start : now,
+      count: active ? count + 1 : 1,
+      updatedAt: now,
+    });
+  });
+}
 
 type VerificationResult = "valid" | "missing" | "expired" | "locked" | "incorrect" | "name_mismatch" | "already_used";
 
@@ -29,12 +60,13 @@ export async function POST(request: Request) {
 
     const adminAuth = getAdminAuth();
     const adminDb = getAdminDb();
+    await reserveVerifyIpRequest(adminDb, request);
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const code = typeof body.code === "string" ? body.code.trim() : "";
     const name = typeof body.name === "string" ? body.name.trim().slice(0, 100) : "";
     const password = typeof body.password === "string" ? body.password : "";
 
-    if (!emailPattern.test(email) || !/^\d{6}$/.test(code) || !name || password.length < 6) {
+    if (!emailPattern.test(email) || !/^\\d{6}$/.test(code) || !name || password.length < 6) {
       return NextResponse.json({ error: "Enter your name, email, 6-digit code, and a password of at least 6 characters." }, { status: 400 });
     }
 
@@ -102,9 +134,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ customToken, message: "Email verified. Your account is ready." });
   } catch (error) {
+    const message = error instanceof Error ? error.message : "";
     const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
     if (code === "auth/email-already-exists") {
       return NextResponse.json({ error: "An account already exists with this email. Try signing in." }, { status: 409 });
+    }
+    if (message.includes("wait 15 minutes")) {
+      return NextResponse.json({ error: message }, { status: 429 });
     }
     return NextResponse.json({ error: "Unable to verify the code right now. Please try again." }, { status: 500 });
   }
