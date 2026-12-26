@@ -131,3 +131,64 @@ Audit date: 2026-12-26
 - [ ] Confirm failure recovery if Firebase account creation fails after the OTP challenge is marked consumed.
 
 **Status: Implemented in source; not yet runtime-verified.**
+
+
+## Days 1–2 — Four-task module audit
+
+Audit date: 2026-12-26
+Method: read-only inspection of the current `main` branch source. Classifications describe implemented code, not independently verified production behaviour.
+
+### Task 1 — Inventory every existing module
+
+- [x] XENO Core (AI chat)
+- [x] Business Memory / business profile
+- [x] Projects
+- [x] CRM
+- [x] Flow
+- [x] Insights
+- [x] Settings / account controls
+- [x] Secure access (sign-in, signup, password reset)
+- [x] Public landing page / product demonstrations
+
+### Task 2 — Classify modules by actual implementation
+
+| Module | Classification | Evidence and current boundary |
+|---|---|---|
+| XENO Core / AI chat | **PARTIAL** | Authenticated chat UI calls the server-side Gemini endpoint. The API verifies Firebase ID tokens and validates conversation messages. Chat history is only stored in browser localStorage; no durable server-side conversations, usage quotas, or per-user metering. Runtime reliability and model availability still need tests. |
+| Business Memory / profile | **PARTIAL** | Users can edit and save business name/context fields; the profile is included in prompts. It is saved in localStorage on the current browser/device, not a persistent cross-device business memory service. |
+| Projects | **PLACEHOLDER** | Navigation item and descriptive copy exist, but the workspace explicitly labels the module “IN DEVELOPMENT”. No project CRUD or database-backed project records were found in the inspected workspace. |
+| CRM | **PLACEHOLDER** | Navigation item and descriptive copy exist, but the workspace labels it “IN DEVELOPMENT”. No contacts, pipeline, activity, or database-backed CRM implementation was found in the inspected workspace. |
+| Flow | **PLACEHOLDER** | Navigation item and workflow description exist, but the workspace labels it “IN DEVELOPMENT”. No executable workflow builder, triggers, integrations, or automation runner were found in the inspected workspace. |
+| Insights | **PLACEHOLDER** | Navigation item and description exist, but the workspace labels it “IN DEVELOPMENT”. No connected business-data analytics or insight computation was found in the inspected workspace. |
+| Settings / account | **PARTIAL** | The current screen shows signed-in identity and supports sign-out. A full settings system (profile preferences, security controls, workspace preferences, integrations, billing) is not implemented in the inspected page. |
+| Secure access | **PARTIAL** | Sign-in, email OTP signup, custom-token sign-in, and password reset flows are implemented in source. OTP verification was hardened with a Firestore transaction on Day 3. End-to-end production signup/login, replay, abuse, and recovery tests are still outstanding. |
+| Public landing page | **WORKING — PRESENTATION ONLY** | Responsive marketing page, navigation/scenes, Three.js globe and sample module panels are implemented. Demo panels explicitly use sample/concept data; the waitlist requires an external endpoint and reports signups closed if it is not configured. This is not evidence that the showcased CRM/Flow/Insights functions exist. |
+
+### Task 3 — Map data and service boundaries
+
+- [x] Firebase Authentication is used for account sessions.
+- [x] Firebase Admin SDK is used by server-side OTP and chat routes.
+- [x] Gemini is called by the server-side chat route.
+- [x] Resend is used by the OTP email route.
+- [x] OTP challenges are stored in Firestore collection `emailOtpChallenges`.
+- [x] Business profile and conversation history are stored in browser localStorage, keyed by Firebase UID.
+- [x] No Firestore-backed Projects, CRM, Flow, Insights, or durable conversation repository was found in the inspected workspace.
+- [ ] Firebase Console Auth providers, Firestore rules, and Storage rules independently verified.
+- [ ] Production smoke tests completed for signup, login, chat, and data access.
+
+### Task 4 — Record priorities and acceptance gates
+
+1. **P1 — Establish secure, persistent data foundations.** Verify Firestore/Storage rules and implement server-owned, UID-scoped persistence before building CRM, Projects, or business memory on top.
+2. **P1 — Protect the AI endpoint.** Add durable per-user rate limits, usage accounting, request-size controls, and abuse protection before widening access.
+3. **P1 — Complete Core reliability tests.** Verify authentication, chat success/failure handling, retry behaviour, and data isolation in a deployed environment.
+4. **P2 — Build real product modules.** Implement Projects, CRM, Flow, and Insights as working, database-backed features; do not represent sample UI as completed functionality.
+5. **P2 — Expand Settings and global readiness.** Add account/workspace preferences, locale/timezone/currency support, and privacy controls as the product foundation matures.
+
+### Days 1–2 audit outcome
+
+- [x] Four audit tasks documented: inventory, classification, data/service mapping, and prioritized acceptance gates.
+- [x] Every module currently visible in the workspace navigation has a status.
+- [x] Public concept/demo content is distinguished from implemented product functionality.
+- [ ] Production runtime behaviour independently verified.
+
+**Overall audit result: baseline inventory complete. Product implementation is still early: Core, Business Memory, Settings, and secure access are PARTIAL; Projects, CRM, Flow, and Insights are PLACEHOLDERS. The landing page is working as a presentation, not proof of the advertised modules.**
